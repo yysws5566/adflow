@@ -70,9 +70,12 @@ def _text_to_clip(
         size=(video_width - style.safe_margin_sides * 2, None),
     ).with_duration(duration_sec)
 
-    # 位置计算
+    # 位置计算（统一保证文字底边不越过底部安全区：
+    # 多行/大字号时锁定位置曾把文字顶边钉在固定行上，往下长出的部分被裁出画面）
     if style.fixed_y > 0:
-        txt_clip = txt_clip.with_position(("center", style.fixed_y))
+        y = min(style.fixed_y,
+                video_height - style.safe_margin_bottom - int(txt_clip.h))
+        txt_clip = txt_clip.with_position(("center", max(y, 0)))
     elif style.position_y == "bottom":
         # 底边锚定在安全线上：with_position 的 y 是文字块顶边，
         # 必须减去自身高度，多行字幕才向上生长而不是溢出画面底部
