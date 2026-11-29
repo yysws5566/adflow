@@ -12,7 +12,7 @@
 <p align="center">
   <video src="https://github.com/yysws5566/adflow/raw/main/docs/demo.mp4" controls muted playsinline width="100%"></video>
   <br>
-  <sub>功能示意动画（非录屏），31 秒 · <a href="https://github.com/yysws5566/adflow/blob/main/docs/demo.mp4">视频打不开就点这里</a></sub>
+  <sub>功能示意动画（非录屏），带配音 · <a href="https://github.com/yysws5566/adflow/blob/main/docs/demo.mp4">视频打不开就点这里</a></sub>
 </p>
 
 > 你说产品和素材，Claude 写文案、看素材打标签、把关合规，本地引擎自动配音、配画面、剪出成片。
