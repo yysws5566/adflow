@@ -646,7 +646,7 @@ class MatchAgent:
 
         首次使用取中段（质量优先）；复用时改用确定性随机起点
         （seed 含 use_count_total/variant_index/reuse_index），
-        同一素材每次被用取到的时间窗都不同，防抖音跨视频判重。
+        同一素材每次被用取到的时间窗都不同，防平台跨视频判重。
         """
         dur = mat.duration_ms
         if dur <= target_ms:

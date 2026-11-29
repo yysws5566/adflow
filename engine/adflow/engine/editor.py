@@ -84,7 +84,7 @@ class EditJob:
     smart_mix: bool = False         # 智能混排（CLIP+动作+BGM卡点）
     smart_mix_bpm: float = 120.0    # 智能混排BPM
     remove_voice: bool = False      # 去除素材人声（通道相位抵消）
-    normalize_loudness: bool = True # 响度标准化 -14 LUFS（抖音推荐）
+    normalize_loudness: bool = True # 响度标准化 -14 LUFS（短视频平台推荐）
     target_width: int = 1080
     target_height: int = 1920
     fps: int = 30
@@ -258,7 +258,7 @@ class VideoEditor:
             if job.remove_voice:
                 self._remove_voice_from_video(job.output_path)
 
-            # 9. 后处理：响度标准化（目标 -14 LUFS，抖音推荐）
+            # 9. 后处理：响度标准化（目标 -14 LUFS，短视频平台推荐）
             if job.normalize_loudness:
                 self._normalize_loudness(job.output_path)
 
@@ -583,7 +583,7 @@ class VideoEditor:
 
     @staticmethod
     def _normalize_loudness(video_path: str) -> None:
-        """后处理：FFmpeg loudnorm 双遍响度标准化到 -14 LUFS（抖音推荐）"""
+        """后处理：FFmpeg loudnorm 双遍响度标准化到 -14 LUFS（短视频平台推荐）"""
         import json
         import subprocess, shutil
         from adflow.utils.ffmpeg_finder import get_ffmpeg_cmd

@@ -18,10 +18,24 @@
     --duration      目标时长秒（0=引擎自动定）
     --prefix        视频文件名前缀
     --bgm           指定背景音乐文件（空=自动轮换 bgm_library；没有就不配乐）
+    --force         已出的成品也全部重出（默认同参数重跑沿用已验过的成片只补缺）
+
+断点续跑:
+    重跑同一条命令，上次已出且体检过的成片直接沿用（STATUS=SKIP），只补缺的
+    条目（含上次没过体检的）。账本在 engine/output/.make_videos_ledger.json，
+    按参数指纹识别同组任务；改参数自动视为新任务全量出。
+
+退出码:
+    0    出片 + 成片体检全过
+    1    出片失败（看 FAILED_STAGE 和日志排查）
+    2    出片了，但有成片没过体检（看 FAIL_REASONS，不能算完成）
+    130  手动停止
 """
 import argparse
+import json
 import os
 import sys
+import time
 import traceback
 
 sys.stdout.reconfigure(errors="replace")
@@ -61,6 +75,8 @@ def main():
     ap.add_argument("--duration", type=int, default=0, help="目标时长秒，0=自动")
     ap.add_argument("--prefix", default="")
     ap.add_argument("--bgm", default="")
+    ap.add_argument("--force", action="store_true",
+                    help="已出的成品也全部重出（默认同参数重跑只补缺）")
     args = ap.parse_args()
 
     text = read_text(args)
@@ -98,16 +114,95 @@ def main():
 
     pipeline = AdPipeline()
 
+    last_progress = [""]  # 闭包可变：记最后一条进度消息，失败时当 FAILED_STAGE 报
+
     def on_progress(msg):
+        last_progress[0] = str(msg)
         print("  | " + str(msg))
 
-    print("开始出片（%d 条，平台 %s）...\n" % (args.count, args.platform))
+    def deliver(kept, new_files):
+        """打印成片清单标记块 + 体检硬门禁 + 退出。
+        kept=沿用旧成片，new_files=本次新出，条目都是 {path, compliance}"""
+        print("\n" + "=" * 46)
+        print("出片完成" if new_files else "全部沿用已验过的成片（一条没重出）")
+        print("=" * 46)
+        # 成片清单标记块（机器可读，agent 直接解析这两行一等）
+        print("===VIDEOS_START===")
+        files = []
+        for item, status in ([(i, "SKIP") for i in kept]
+                             + [(i, "OK") for i in new_files]):
+            files.append(item["path"])
+            print("FILE=%s" % item["path"])
+            print("STATUS=%s" % status)
+            print("COMPLIANCE=%s" % ("PASS" if item.get("compliance") else "FAIL"))
+        print("===VIDEOS_END===")
+        print("\n成片文件夹: " + config.output_dir)
+        print("共 %d 条（沿用 %d + 新出 %d）" % (len(files), len(kept), len(new_files)))
+        if not files:
+            print("[X] 一条都没出来 — 把上面的日志发给 Claude 排查")
+            sys.exit(1)
+
+        # ── 成片体检（硬门禁）：全过才算完成 ──
+        import verify_output
+        print("\n" + "=" * 46)
+        print("成片体检（时长/画面/声音硬门禁）")
+        print("=" * 46)
+        all_ok, _ = verify_output.verify_and_report(
+            files, expect_orientation=args.aspect)
+        if not all_ok:
+            print("\n[X] 有成片没过体检 — 按上面 FAIL_REASONS 处理，这批不能算完成")
+            print("    重跑同一条命令会沿用验过的、只补没过的；要全部重出加 --force")
+            sys.exit(2)
+        sys.exit(0)
+
+    # ── 断点续跑：同参数重跑时，账本里体检过的旧成片直接沿用，只补缺 ──
+    ledger_path = os.path.join(config.output_dir, ".make_videos_ledger.json")
+    import hashlib
+    # 指纹不含 --count：条数是「总共要几条」不是任务身份，加量重跑=只补增量
+    raw = "|".join(["v1", text, args.product_name, args.category,
+                    args.platform, args.aspect, str(args.duration),
+                    args.prefix, args.voice, "%.2f" % args.rate,
+                    os.path.abspath(args.bgm) if args.bgm else ""])
+    sig = hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16]
+
+    def load_ledger():
+        try:
+            with open(ledger_path, encoding="utf-8") as f:
+                data = json.load(f)
+            return data if isinstance(data, dict) else {}
+        except (OSError, ValueError):
+            return {}
+
+    kept = []
+    if not args.force:
+        entry = load_ledger().get(sig)
+        if entry:
+            import verify_output
+            for item in entry.get("files", []):
+                p = item.get("path", "")
+                if not (p and os.path.isfile(p) and os.path.getsize(p) > 0):
+                    continue
+                if verify_output.verify_one(p, expect_orientation=args.aspect)["PASS"]:
+                    kept.append(item)
+                else:
+                    print("[!] 旧成片体检不过，不算数（这次重出）: %s" % p)
+            if kept:
+                print("断点续跑：这组参数已验过 %d 条成片，直接沿用" % len(kept))
+
+    kept = kept[:args.count]
+    if len(kept) >= args.count:
+        deliver(kept, [])
+        return
+    need = args.count - len(kept)
+
+    print("开始出片（%s%d 条，平台 %s）...\n"
+          % ("补" if kept else "", need, args.platform))
     try:
         result = pipeline.run(
             product=product,
             platform=args.platform,
             target_duration_ms=args.duration * 1000 if args.duration > 0 else 0,
-            variant_count=max(1, args.count),
+            variant_count=max(1, need),
             custom_text=text,
             name_prefix=args.prefix,
             aspect_ratio=args.aspect,
@@ -117,37 +212,44 @@ def main():
             progress_callback=on_progress,
         )
     except KeyboardInterrupt:
-        print("\n已手动停止")
+        print("\n已手动停止（重跑同一条命令会沿用已验过的成片，只补缺的）")
         sys.exit(130)
     except Exception:
-        print("\n[X] 出片失败，完整报错如下:\n")
+        print("\n[X] 出片失败（FAILED_STAGE=%s），完整报错如下:\n"
+              % last_progress[0])
         traceback.print_exc()
         print("\n常见原因对照（references/engine-reference.md 有详细版）:")
         print("  * 没找到 ffmpeg      -> python setup_env.py --ffmpeg")
         print("  * 配音超时/报网络错   -> Edge 免费配音要联网；换网络或稍后重试")
         print("  * No module named xx -> python setup_env.py --deps")
+        print("===VIDEOS_START===")
+        print("FAILED_STAGE=%s" % last_progress[0])
+        print("===VIDEOS_END===")
         sys.exit(1)
 
     if getattr(result, "cancelled", False):
         print("任务已取消")
-        sys.exit(0)
+        sys.exit(130)
 
-    print("\n" + "=" * 46)
-    print("出片完成")
-    print("=" * 46)
-    ok_count = 0
-    for i, v in enumerate(result.variants, 1):
-        path = v.output_file or "(没生成)"
-        passed = getattr(v, "compliance_check_passed", 0)
-        flag = "合规检查通过" if passed else "合规检查未过(见日志)"
-        if passed:
-            ok_count += 1
-        print("[%d] %s\n     %s" % (i, path, flag))
-    print("\n成片文件夹: " + config.output_dir)
-    print("共 %d 条" % len(result.variants))
-    if not result.variants:
-        print("[X] 一条都没出来 — 把上面的日志发给 Claude 排查")
-        sys.exit(1)
+    new_files = []
+    for v in result.variants:
+        path = v.output_file or ""
+        if path and os.path.isfile(path):
+            new_files.append({
+                "path": os.path.abspath(path),
+                "compliance": 1 if getattr(v, "compliance_check_passed", 0) else 0,
+            })
+
+    # 账本在体检前就落盘：渲染成果别等体检完才记，体检挂了下次重跑也能沿用
+    ledger = load_ledger()
+    ledger[sig] = {"files": kept + new_files, "ts": int(time.time())}
+    try:
+        with open(ledger_path, "w", encoding="utf-8") as f:
+            json.dump(ledger, f, ensure_ascii=False, indent=1)
+    except OSError as e:
+        print("[!] 续跑账本写入失败（不影响本次出片）: %s" % e)
+
+    deliver(kept, new_files)
 
 
 if __name__ == "__main__":

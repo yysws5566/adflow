@@ -66,7 +66,7 @@ class ReferenceAnalyzer:
 
     使用方式:
       analyzer = ReferenceAnalyzer()
-      result = analyzer.analyze("https://douyin.com/video/xxx")
+      result = analyzer.analyze("https://<短视频平台域名>/video/xxx")
         # 或
       result = analyzer.analyze("/path/to/competitor_ad.mp4")
 

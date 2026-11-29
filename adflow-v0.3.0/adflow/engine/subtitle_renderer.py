@@ -9,6 +9,7 @@ from dataclasses import dataclass
 import logging
 from typing import Optional
 
+import numpy as np
 from moviepy import TextClip, CompositeVideoClip
 
 
@@ -42,6 +43,34 @@ class SubtitleStyle:
     hook_font_size_boost: int = 8   # 前3秒字号加量（像素）
 
 
+def render_text(**kwargs) -> TextClip:
+    """画一段透明底的文字，画布裁到字的实际边界。字幕和快闪大字都走这里。
+
+    moviepy 2.2 配 Pillow 11 以上时，文字画布按字的紧边界定高度，基线却按字体上升高度放，
+    整行字往下沉、底部被画布切平（56 号字切掉 13 像素，100 号字切掉 26 像素）。
+    这里先给画布四周留足余量把字画全，再按实际画出来的不透明区域裁回去：
+    字完整，高度也是字的真实高度（字幕定位靠它）。
+    """
+    slack = kwargs.get("font_size") or 16
+    for _ in range(3):
+        clip = TextClip(margin=(slack, slack), **kwargs)
+        if clip.mask is None:
+            return clip
+        alpha = clip.mask.get_frame(0)
+        rows = np.where(alpha.max(axis=1) > 0)[0]
+        cols = np.where(alpha.max(axis=0) > 0)[0]
+        if not len(rows) or not len(cols):
+            return clip
+        # 字贴到画布边 = 余量还不够，字仍被切着，加倍重画
+        snug = (rows[-1] < clip.h - 1 and cols[0] > 0
+                and cols[-1] < clip.w - 1)
+        if snug:
+            return clip.cropped(x1=int(cols[0]), y1=int(rows[0]),
+                                x2=int(cols[-1]) + 1, y2=int(rows[-1]) + 1)
+        slack *= 2
+    return clip
+
+
 def _text_to_clip(
     text: str, duration_sec: float, video_width: int, video_height: int,
     style: SubtitleStyle, text_style: str, hook_boost: bool = False,
@@ -59,7 +88,7 @@ def _text_to_clip(
     if hook_boost:
         font_size += style.hook_font_size_boost
 
-    txt_clip = TextClip(
+    txt_clip = render_text(
         text=text,
         font=style.font,
         font_size=font_size,

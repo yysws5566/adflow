@@ -4,12 +4,12 @@
 
 ## 1. 装 Python（电脑上没有 Python 时）
 
-1. 打开 https://www.python.org/downloads/ ，点黄色的 **Download Python 3.12.x**
+1. 打开 https://www.python.org/downloads/windows/ ，往下翻到「Stable Releases」，找最新的 **Python 3.12.x** 点进去，下载 **Windows installer (64-bit)**（网站首页那个黄色大按钮给的是最新版本，这个 skill 没在最新版本上测过）
 2. 双击下载的安装包，**最重要的一步**：第一个界面最下面勾上 **Add python.exe to PATH**，再点 Install Now
 3. 装完验证：按 `Win + R`，输入 `cmd` 回车，黑窗口里输入 `python --version` 回车，显示 `Python 3.12.x` 就成功了
 4. 显示「不是内部或外部命令」→ 没勾 Add to PATH，卸载重装一遍，记得勾
 
-版本要 3.10 ~ 3.12（太新的版本可能装不上某些依赖）。
+版本用 3.10 ~ 3.12，实测跑通的是 3.12。电脑上已经是更高版本的 Python：先直接试，装依赖时报错就回来装 3.12。
 
 ## 2. 怎么跑命令（所有「运行 xxx」都是这个意思）
 
@@ -23,14 +23,16 @@
 
 最简单：`python scripts/setup_env.py --ffmpeg`
 
-它会自动下载（约 80MB）并解压到 `engine/ffmpeg/`，装完自动检查。
+它会自动下载（约 60MB，走国内镜像，一般十几秒），校验没问题后装到 `engine/ffmpeg/`，装完自动检查。中途断网、不小心关了窗口都不怕：重新跑同一条命令，会从断的地方接着下。
 
-下载太慢或失败时手动装：
+自动装不上时手动装：
 
 1. 浏览器打开 https://www.gyan.dev/ffmpeg/builds/ ，下载 **ffmpeg-release-essentials.zip**
 2. 解压后得到 `ffmpeg-x.x-essentials_build` 文件夹
-3. 在 `engine/` 里新建文件夹改名 `ffmpeg`，把解压的东西整个放进去，保证 `engine/ffmpeg/` 下面能看到 `bin/ffmpeg.exe`
+3. 在 `engine/` 里新建文件夹改名 `ffmpeg`，把解压出来的那个文件夹整个放进去，保证 `engine/ffmpeg/` 下面能看到 `ffmpeg-x.x-essentials_build/bin/ffmpeg.exe` 和同一个 `bin` 里的 `ffprobe.exe`
 4. 跑 `python scripts/check_env.py`，显示 ffmpeg [OK] 就成了
+
+苹果电脑、Linux：自动安装只支持 Windows。苹果电脑先装 Homebrew（https://brew.sh，照官网那行命令装），再在终端运行 `brew install ffmpeg`；Ubuntu / Debian 运行 `sudo apt install ffmpeg`。装完同样跑 check_env.py 复查（这两个系统没做过完整适配）。
 
 ## 4. 装 Python 依赖（第一次用时装一次）
 
@@ -41,6 +43,8 @@
 ## 5. 常见卡点
 
 - **pip 下载慢/超时**：脚本默认已走清华镜像；还慢就换个网络再试
+- **装依赖时报错，说找不到适配的版本**：可能是 Python 太新，回到第 1 节装 3.12 再试
+- **下载 ffmpeg 中途断了、卡住不动**：重新跑 `python scripts/setup_env.py --ffmpeg`，会接着上次的进度下
 - **杀毒软件报警**：ffmpeg 和 Python 脚本不是病毒，选「允许」
 - **命令里带路径要加英文双引号**：比如 `--dir "D:\我的素材"`，路径有空格、中文时必须加
 - **窗口里中文变问号**：不影响功能，看 [OK] / [X] 就行

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-素材去重微调引擎 — 7维度差异化，确保变体过抖音去重检测
+素材去重微调引擎 — 7维度差异化，确保变体过平台去重检测
 
 维度:
   1. 视频指纹 (pHash) — 裁剪/旋转/缩放微调
@@ -70,7 +70,7 @@ class AntiDedupEngine:
                            src_w: int = 0, src_h: int = 0) -> str:
         """构建 FFmpeg 视频微调滤镜链（裁窗口后显式 scale 回源尺寸，分辨率不变）
 
-        src_w/src_h = 源分辨率，默认取抖音平台 1080x1920。显式 scale 回源尺寸可
+        src_w/src_h = 源分辨率，默认取竖屏平台 1080x1920。显式 scale 回源尺寸可
         避免 FFmpeg 整数截断在多次 scale/crop 间累积（否则输出缩水 1~2px）。
         """
         if src_w <= 0 or src_h <= 0:

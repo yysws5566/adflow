@@ -5,8 +5,8 @@
 ## 快速开始
 
 ```bash
-cd engine          # 在仓库根目录执行，进到引擎目录
-python main.py     # 可选的桌面界面；日常出片走仓库根目录的 scripts/，见根目录 SKILL.md
+cd <你的 adflow 目录>
+python main.py
 ```
 
 ## 目录

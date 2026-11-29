@@ -223,7 +223,7 @@ class ProjectPanel(QWidget):
 
         # ── 画幅（固定输出；混剪时自动跳过方向不匹配的素材）──
         self.aspect_combo = QComboBox()
-        self.aspect_combo.addItem("竖屏 9:16（抖音推荐）", "portrait")
+        self.aspect_combo.addItem("竖屏 9:16（推荐）", "portrait")
         self.aspect_combo.addItem("横屏 16:9", "landscape")
         self.aspect_combo.setToolTip(
             "竖屏输出只用竖屏素材（横拍竖看的自动回正）；横屏素材默认跳过，不够时才拿来兜底")

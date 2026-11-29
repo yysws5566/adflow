@@ -1,6 +1,22 @@
 ---
 name: adflow-infoflow-video
-description: 信息流/短视频广告自动混剪出片。当用户想批量制作带货广告短视频、把产品素材混剪配音加字幕、复制爆款视频结构、或提到"信息流素材"、"巨量千川素材"、"裂变视频"时使用。Claude 负责写文案、看素材图打标签、把关广告法合规；本地引擎（AdFlow）负责配音、匹配素材、ffmpeg 剪辑渲染。全程不调用任何外部大模型 API，配音默认用免费的 Edge-TTS（可按教程换成火山引擎/MiniMax）。支持抖音/小红书/快手/视频号/巨量引擎五种平台风格。
+slug: adflow0
+displayName: 带货广告视频自动出片（配音混剪全包）
+description: 想投广告不会剪视频？给产品素材，它写文案、配音、混剪、加字幕，几分钟出 3 条能直接投的带货短视频。广告法禁词自动查，全程不用剪辑软件、不用 API key。触发词：信息流素材、电商投放素材、带货短视频、批量出片、裂变视频、广告混剪。
+display_name: 带货广告视频自动出片（配音混剪全包）
+display_name_en: Auto Ad Video Maker
+description_zh: 给产品素材，自动写文案、配音、混剪、加字幕，几分钟出 3 条能直接投的带货短视频。
+description_en: Turn product clips into ready-to-run ad videos with copy, voiceover and subtitles in minutes.
+examples_zh:
+- "帮我把这批产品视频剪成带货广告"
+- "出 3 条不同文案的投放素材"
+- "查一下这条广告有没有违禁词"
+examples_en:
+- "Cut these clips into shopping ad videos"
+- "Make 3 ad variants with different copy"
+- "Check my ad script for banned words"
+version: 1.4.6
+author: "ayan"
 ---
 
 # AdFlow 信息流广告混剪出片
@@ -19,7 +35,11 @@ description: 信息流/短视频广告自动混剪出片。当用户想批量制
 
 按顺序走，每一步做完确认没问题再进下一步。用户是纯小白时，把你要做的事用一句话说清楚再动手（例：「我先检查你电脑的环境，大概半分钟」）。
 
+下面写的 `scripts/…`、`references/…` 都在本 skill 的安装目录里（SKILL.md 所在的那一层）。跑命令前先 `cd` 到这个目录；不知道装在哪，就先找到这份 SKILL.md。
+
 ### 第 0 步：环境体检（首次必做）
+
+体检：
 
 ```bash
 python scripts/check_env.py
@@ -27,8 +47,9 @@ python scripts/check_env.py
 
 - 全 [OK] → 跳到第 1 步。
 - 有 [X] → 按输出里的「怎么修」处理：
-  - 缺依赖 / 缺 ffmpeg → `python scripts/setup_env.py --all`（装依赖走清华镜像，ffmpeg 约 80MB 要下载一会）
-  - 用户电脑连 Python 都没有 → 打开 [references/beginner-guide.md](references/beginner-guide.md)，照着「装 Python」一节一步步带用户装（python.org 下载，勾选 Add to PATH）。
+  - 缺依赖 / 缺 ffmpeg → `python scripts/setup_env.py --all`（装依赖走清华镜像；ffmpeg 约 60MB，走国内镜像一般十几秒。中途断了、窗口关了都不怕，重跑同一条命令会接着下）
+  - 苹果 / Linux 电脑：自动装 ffmpeg 只支持 Windows，按脚本给的命令用系统自带的包管理器装；这两个系统没做过完整适配，后面出问题如实告诉用户
+  - 用户电脑连 Python 都没有 → 打开 [references/beginner-guide.md](references/beginner-guide.md)，照着「装 Python」一节一步步带用户装（装 3.12，勾选 Add to PATH）。
 - 用户提问看不懂报错 → 截图/复制报错给你，你对照 [references/engine-reference.md](references/engine-reference.md) 的「常见报错」一节解释。
 
 ### 第 1 步：配音方案（首次问一次，之后记住选择）
@@ -69,14 +90,17 @@ python scripts/apply_tags.py
 
 ### 第 3 步：写文案（你的主战场）
 
-按用户给的产品信息 + 目标平台写口播文案。规则：
+用户给了爆款参考（视频或文案）→ 先按 [references/hit-teardown-template.md](references/hit-teardown-template.md) 拆出可复用因子再仿写（只学结构节奏，画面原声一律不搬）。
 
-- 5~9 句，每句 8~20 字（引擎按句切镜头，太长的句一个镜头撑不住）
-- 第一句是钩子（痛点提问/反差/数字冲击），最后一句是行动号召（点击/下单/评论区）
-- 口语，别书面腔；按平台调风格：抖音快节奏、小红书种草闺蜜感、快手直爽、视频号温和叙事（引擎 config 里有五平台风格表）
-- 写完先自查红线 3（广告法禁语），把文案给用户确认：「文案如下，改哪句直接说，没问题我就开始出片」
+按产品信息 + 目标平台写口播文案，方法论照 [references/copywriting-playbook.md](references/copywriting-playbook.md)（六型选型、钩子十法、节奏、情绪曲线都在里面）。硬规则：
 
-用户自带文案时跳过创作，只做合规自查和断句检查（超长句提醒拆短）。
+- 8~12 句、全文 120~150 字，撑 22~30 秒（引擎按句切镜头，一句一个镜头）
+- 口播短句一句 ≤15 字为目标，一句说清一件事；意思必须完整，绝不为了凑短把话拦腰截断
+- 第一句是钩子，最后一句是行动号召；按平台调风格：竖屏快节奏 / 种草闺蜜感 / 直爽接地气 / 温和叙事（引擎 config 里有五平台风格表，--platform 参数选）
+- 写完跑 playbook 第五节的爆款潜质自检清单，命中不到 3 条先重写，不达标不给用户看
+- 再自查红线 3（广告法禁语 + 替换原则 + 价格带规格），然后给用户确认：「文案如下，改哪句直接说，没问题我就开始出片」
+
+用户自带文案时跳过创作，只做合规自查和断句检查（超长句提醒拆短，拆句同样保证每句意思完整）。
 
 ### 第 4 步：出片
 
@@ -87,18 +111,31 @@ python scripts/make_videos.py --text-file 文案.txt --product-name 产品名 --
 ```
 
 - `--count` 默认 3：同一文案出多条，配音和画面组合不同（裂变）
+- **断点续跑**：重跑同一条命令，上次已出且体检过的成片直接沿用（STATUS=SKIP），只补缺的条目（含上次没过体检的）；`--count` 加大也只补增量。全部重出加 `--force`
 - 跑的时长几分钟，期间把进度念给用户听（配音→匹配素材→渲染）
-- 失败了把报错对照 engine-reference.md 排查，常见的是网络（Edge 配音要联网）
+- 跑完自动做成片体检（时长/画面/声音），结尾打 `VERIFY_PASS=n/m`
+- 退出码：0 全过 / 1 出片失败（`FAILED_STAGE=` 指明挂在哪一步；报错对照 engine-reference.md，常见网络问题，Edge 配音要联网）/ 2 出片了但有成片没过体检 / 130 手动停
 
 ### 第 5 步：交付
 
-- 报成片绝对路径（`engine/output/` 下）+ 每条的合规检查结果
+- **硬门禁：`VERIFY_PASS=n/m` 不是 m/m 就不能说完成。** 没过的按 FAIL_REASONS 定位：黑帧 → 素材有问题，换素材重出；无声 → 配音丢了，重跑；时长不足 → 文案太短，回第 3 步；方向不对 → 检查 `--aspect` 参数。体检也可以单独重跑：`python scripts/verify_output.py --dir engine/output`
+- 报成片绝对路径（`engine/output/` 下）+ 每条的合规检查结果（看成片清单 `===VIDEOS_START===` 块里的 FILE / STATUS / COMPLIANCE：STATUS=OK 本次新出、SKIP 续跑沿用）
 - 合规未过的条目：指出是哪句文案触的词，改完重出
 - 提醒一句：「发布前自己再过一遍画面和文案，投放内容的法律责任在使用者」
 - 用户要继续出片 → 回第 3 步；换产品 → 第 2 步补素材
 
 ## 边界
 
-- 引擎源码在 `engine/`（AdFlow v0.2 分享版，本地剪辑引擎）。Claude 不改引擎代码；调不动的问题看 engine-reference.md，再不行如实告诉用户卡在哪。
+- 引擎源码在 `engine/`（本项目作者自有的 AdFlow 引擎，本地剪辑引擎）。Claude 不改引擎代码；调不动的问题看 engine-reference.md，再不行如实告诉用户卡在哪。
 - 图形界面（`engine/main.py`）是可选的：用户想点点鼠标管素材也可以开，但 skill 流程全部走脚本，不依赖界面。
 - 数字人、CLIP 智能混剪这类重型功能默认关闭，用户主动问再讲（要另装环境）。
+
+## 免责声明
+
+- 本 skill 按「现状」提供（MIT 许可），作者不对使用结果作任何保证。
+- 使用者自负合规责任：请遵守你所在平台的服务条款与当地法规；生成的任何内容发布前请自查（广告法、违禁词、版权）。
+- 本包不代任何第三方品牌、不含第三方私有数据；文中出现的第三方产品名仅为功能互操作说明或示例，与相应方无关联、无赞助。
+- 你导入的素材、字体、音乐、配音的版权由你自负，商用前确认授权；成片发布前过一遍目标平台的审核规则。
+## 免责与许可
+
+本 skill 按「现状」提供（MIT 许可）；作者不对使用效果作任何担保，亦不承担因使用或无法使用造成的任何损失与责任，禁止用于违法违规用途。完整免责声明与 MIT 许可证全文见 [免责声明.md](免责声明.md)。

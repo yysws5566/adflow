@@ -15,4 +15,6 @@ crash.log
 
 # 本地可选依赖（体积大，不进仓库）：scripts/setup_env.py 下载的 ffmpeg
 engine/ffmpeg/
+# 下载中途的半截文件（下次接着下），装完会自动清掉
+engine/ffmpeg_download/
 engine/ffmpeg_download.zip

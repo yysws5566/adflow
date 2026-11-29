@@ -76,7 +76,7 @@ class ScriptAgent:
                 "narration_segments": {
                     "type": "array",
                     "items": {"type": "string"},
-                    "description": "旁白按口语短句分段，每段8-20字，一个完整呼吸单元（必填）",
+                    "description": "旁白按口播短句分段，每段一句完整的话、目标≤15字，一句说清一件事，禁止拦腰截断（必填）",
                 },
                 "required_scene": {"type": "string"},
                 "required_emotion": {"type": "string"},

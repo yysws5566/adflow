@@ -118,13 +118,13 @@ class AdLawChecker:
         warnings = []
 
         if platform == "ocean_engine":
-            # 巨量引擎品类限制（示例）
+            # 信息流平台品类限制（示例）
             if "医疗" in text or "药品" in text:
-                warnings.append("巨量引擎医疗类需白名单资质")
+                warnings.append("信息流平台医疗类需白名单资质")
             if "金融" in text or "贷款" in text:
                 warnings.append("金融类需特殊资质审核")
             if "彩票" in text:
-                warnings.append("巨量引擎禁止彩票类广告")
+                warnings.append("信息流平台禁止彩票类广告")
 
         return warnings
 

@@ -23,7 +23,7 @@ hook 决定用户是否划走，前3秒必须命中以下四选一范式，禁�
 - duration_ms: 建议时长（毫秒）
 - description: 画面描述（中文）
 - narration_text: 旁白/配音文案（必须带标点，逗号/句号按呼吸节奏断句）
-- narration_segments: 口播短句分段数组（必填，每段 8-20 字、一个完整呼吸单元，按口语停顿切开）
+- narration_segments: 口播短句分段数组（必填，每段一句完整的话、目标 ≤15 字，一句说清一件事，按口语停顿切开，禁止拦腰截断）
 - required_scene: 需要的场景类型
 - required_emotion: 需要的情绪基调
 - required_product_visibility: 产品露出要求
