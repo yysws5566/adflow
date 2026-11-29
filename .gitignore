@@ -1,0 +1,18 @@
+# 密钥（绝不提交）：engine/.env 里放的是使用者自己填的配音、大模型 key
+.env
+
+# 运行时产物：跑过一次 skill 就会生成，不进库
+__pycache__/
+*.pyc
+*.pyo
+engine/data/
+engine/output/
+engine/materials/
+engine/cache/
+engine/logs/
+engine/digital_human/
+crash.log
+
+# 本地可选依赖（体积大，不进仓库）：scripts/setup_env.py 下载的 ffmpeg
+engine/ffmpeg/
+engine/ffmpeg_download.zip
