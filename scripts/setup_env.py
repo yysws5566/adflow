@@ -59,14 +59,17 @@ def install_ffmpeg():
 
     print("第 2 步: 下载 ffmpeg（约 80MB，耐心等进度）...")
     zip_path = os.path.join(ENGINE, "ffmpeg_download.zip")
+
+    def _progress(block_num: int, block_size: int, total: int):
+        # urlretrieve 的回调只给 3 个参数（块号 / 块大小 / 总大小）；
+        # 以前这里按 4 个参数写，一调用就报错，ffmpeg 从来没自动装成过
+        done = min(block_num * block_size, total)
+        print("\r下载中 %d%% (%d / %d MB)" % (
+            done * 100 // max(total, 1), done // 1048576,
+            total // 1048576), end="")
+
     try:
-        urllib.request.urlretrieve(
-            FFMPEG_URL, zip_path,
-            lambda done, total, _h, _d: print(
-                "\r下载中 %d%% (%d / %d MB)" % (
-                    done * 100 // max(total, 1), done // 1048576,
-                    total // 1048576), end="")
-            if total > 1048576 else None)
+        urllib.request.urlretrieve(FFMPEG_URL, zip_path, _progress)
         print()
     except Exception as e:
         print("\n[X] 下载失败: %s" % e)
