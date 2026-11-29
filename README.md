@@ -5,6 +5,16 @@
 [![platform](https://img.shields.io/badge/platform-Windows-0078D6.svg)](#系统要求)
 [![ai](https://img.shields.io/badge/LLM%20API-%E4%B8%8D%E9%9C%80%E8%A6%81-success.svg)](#三大特点)
 
+<p align="center">
+  <img src="docs/banner.png" alt="AdFlow · 信息流广告混剪出片" width="100%">
+</p>
+
+<p align="center">
+  <video src="https://github.com/yysws5566/adflow/raw/main/docs/demo.mp4" controls muted playsinline width="100%"></video>
+  <br>
+  <sub>功能示意动画（非录屏），31 秒 · <a href="https://github.com/yysws5566/adflow/blob/main/docs/demo.mp4">视频打不开就点这里</a></sub>
+</p>
+
 > 你说产品和素材，Claude 写文案、看素材打标签、把关合规，本地引擎自动配音、配画面、剪出成片。
 > 批量竖屏广告短视频生产线：**全程不依赖任何大模型 API，没有 key 也能跑通。**
 
