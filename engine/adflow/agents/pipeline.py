@@ -191,6 +191,7 @@ class AdPipeline:
         pause_ms_override: int = 0,         # 固定句间停顿ms（0=AI自动；无审核回调时由此传入）
         shot_duration_override: int = 0,    # 固定镜头时长ms（0=用config）
         bgm_file_override: str = "",        # 指定BGM文件（空=自动轮换）
+        bgm_off: bool = False,             # 这次不配乐（True=bgm_library 里有音乐也不配）
         review_callback=None,               # 出片前审核回调 fn(script_text) → bool
         should_cancel=None,                 # 协作式取消回调 fn() -> bool（True=停止），在阶段边界检查
     ) -> PipelineResult:
@@ -210,6 +211,7 @@ class AdPipeline:
         self._pause_ms_override = pause_ms_override if pause_ms_override > 0 else None
         self._shot_dur_override = shot_duration_override or 0
         self._bgm_override = bgm_file_override or ""
+        self._bgm_off = bool(bgm_off)
         self._subtitle_align_map = {}   # script_id → (字幕文本列表, 语音段列表)
 
         # 加载风格上下文
@@ -675,7 +677,8 @@ class AdPipeline:
                     bgm_file = self._bgm_override
                 elif bgm_files:
                     bgm_file = bgm_files[i % len(bgm_files)]
-                elif config.get("bgm.enabled", True):
+                elif config.get("bgm.enabled", True) and not self._bgm_off:
+                    # 用户说了这次不配乐，库里留着以前的音乐也不能自动配上
                     bgm_file = bgm_library.rotate(i)
                     if bgm_file:
                         self._report(progress_callback,
@@ -953,9 +956,14 @@ class AdPipeline:
                         self._report(progress_callback,
                                      f"分段合成: {len(all_segments)}段, "
                                      f"总时长{drift_total}ms (零漂移)")
-                    except Exception as e:
-                        logger.warning("分段合成失败: %s, 回退全文合成", e)
-                        mp3_path = tts.synthesize(full_text, out_path, emotion=emotion)
+                    except Exception as segment_error:
+                        logger.warning("分段合成失败: %s, 回退全文合成", segment_error)
+                        try:
+                            mp3_path = tts.synthesize(full_text, out_path, emotion=emotion)
+                        except Exception as full_text_error:
+                            # 分段、整段都不行才往外抛。抛分段那次的报错：里面写了第几段、为什么、下一步怎么办；
+                            # 抛整段那次的话只剩一句接口原话，外面再包一层「配音失败:」就看不懂了
+                            raise RuntimeError(str(segment_error)) from full_text_error
                         narration_map[script.script_id] = mp3_path
                         # 回退: 静音检测对齐（音波「静音-语音-静音」），段数不匹配才字数估算
                         try:

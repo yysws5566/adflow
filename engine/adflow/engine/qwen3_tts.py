@@ -84,18 +84,30 @@ class Qwen3TTSEngine:
         tmp_dir = tempfile.mkdtemp(prefix="q3_seg_")
         seg_paths = []
         seg_durations = []
+        # 配音的重试和「失败要不要报错」和 Edge / 火山共用一套，写在 tts_engine 里
+        from adflow.engine.tts_engine import (
+            _segment_failure, _silent_segments_allowed, _synthesize_with_retry)
 
         for i, seg in enumerate(segments):
             seg_path = os.path.join(tmp_dir, f"seg_{i:03d}.wav")
             try:
-                self.synthesize(seg, seg_path,
-                                speech_rate=(speech_rate if speech_rate > 0 else 1.0))
-                seg_paths.append(seg_path)
+                _synthesize_with_retry(
+                    lambda: self.synthesize(seg, seg_path,
+                                            speech_rate=(speech_rate if speech_rate > 0 else 1.0)))
                 from moviepy import AudioFileClip
                 ac = AudioFileClip(seg_path)
                 seg_durations.append(max(int(ac.duration * 1000), 200))
                 ac.close()
-            except Exception:
+                seg_paths.append(seg_path)
+            except Exception as e:
+                # 配不出来的段不能悄悄换成静音：那会出一句人声没有的片，还报成功。
+                # 默认让这条片失败（重跑会重试）；设了 ADFLOW_TTS_ALLOW_SILENT=1 才用静音顶上
+                if not _silent_segments_allowed():
+                    raise _segment_failure(
+                        "Qwen3-TTS 本地配音", i, len(segments), e,
+                        "Qwen3-TTS 要另装环境和模型，skill 流程默认不用它："
+                        "把 engine/config.yaml 里 tts.backend 改回 edge / minimax / volcano") from e
+                logger.error(f"Qwen3-TTS 分段{i}合成失败，改用静音占位: {e}")
                 fallback = max(len(seg) * 250, 500)
                 seg_durations.append(fallback)
                 # 与 CosyVoice/Volcano 对齐：失败段插静音占位，避免 seg_paths/seg_durations 长度错位

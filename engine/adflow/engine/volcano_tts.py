@@ -23,7 +23,6 @@
 import base64
 import logging
 import os
-import time
 import uuid
 from dataclasses import dataclass
 
@@ -32,6 +31,10 @@ import requests
 from adflow.config_loader import config
 
 logger = logging.getLogger("adflow.tts.volcano")
+
+# 这一段配不出来时，报错里附上的「下一步怎么办」
+VOLCANO_FAIL_HINT = ("检查 engine/.env 里的 VOLCANO_TTS_APP_ID / VOLCANO_TTS_TOKEN，"
+                     "配法见 references/tts-setup.md；急用可先把 tts.backend 改回 edge（免费）")
 
 
 # ── 音色定义 ──
@@ -255,14 +258,14 @@ class VolcanoTTSEngine:
             try:
                 from adflow.config_loader import config as _cfg
                 seg_tts = _cfg.get("segment_tts", {}) or {}
-                pause_ms = int(seg_tts.get("pause_normal", 380))
+                pause_ms = int(seg_tts.get("pause_normal", 245))
             except Exception:
-                pause_ms = 380
+                pause_ms = 245
 
         tmp_dir = tempfile.mkdtemp(prefix="vol_tts_seg_")
         seg_paths = []
         seg_durations = []
-
+        failed_segments = []  # 没配出来、被静音顶上的段序号（只有允许缺段出片时才会非空）
         # ── 静音裁剪配置（裁掉 TTS 首尾真静音，让段间停顿=真实听感间隔）──
         from adflow.engine.audio_trim import trim_edge_silence
         _tts_cfg = config.get("segment_tts", {}) or {}
@@ -272,8 +275,10 @@ class VolcanoTTSEngine:
         _trim_keep_tail = int(_tts_cfg.get("trim_keep_tail_ms", 50))
 
         # ── 语速配置（角色语速 × 整体基准语速）──
+        # 配音的重试和「失败要不要报错」和 Edge / MiniMax 共用一套，写在 tts_engine 里
         from adflow.engine.tts_engine import (
-            get_speech_rate_for_role, _generate_silence_mp3)
+            get_speech_rate_for_role, _generate_silence_mp3,
+            _segment_failure, _silent_segments_allowed, _synthesize_with_retry)
         _base_rate = speech_rate if speech_rate > 0 else float(config.get("tts.speech_rate", 1.1))
 
         # ── 生成静音片段（段间停顿用）──
@@ -297,19 +302,24 @@ class VolcanoTTSEngine:
             _role = (segment_roles[i]
                      if segment_roles and i < len(segment_roles) else "default")
             _rate = get_speech_rate_for_role(_role, _base_rate)
-            synth_ok = False
-            for attempt in range(2):
-                try:
-                    self.synthesize(seg, seg_path, emotion=emotion, speech_rate=_rate)
-                    synth_ok = True
-                    break
-                except Exception as e:
-                    if attempt == 0:
-                        logger.warning("火山TTS 分段%d失败，退避1s重试: %s", i, e)
-                        time.sleep(1)
-                    else:
-                        logger.error("火山TTS 分段%d重试仍失败: %s", i, e)
-            if synth_ok:
+            try:
+                _synthesize_with_retry(
+                    lambda: self.synthesize(seg, seg_path, emotion=emotion, speech_rate=_rate))
+            except Exception as e:
+                # 配不出来的段不能悄悄换成静音：那会出一句人声没有的片，还报成功。
+                # 默认让这条片失败（重跑会重试）；设了 ADFLOW_TTS_ALLOW_SILENT=1 才用静音顶上
+                if not _silent_segments_allowed():
+                    raise _segment_failure("火山引擎配音", i, len(segments), e, VOLCANO_FAIL_HINT) from e
+                failed_segments.append(i)
+                logger.error(f"火山TTS 分段{i}合成失败，改用静音占位: {e}")
+                # 与 CosyVoice/Edge 对齐：失败段插入等长静音占位，保证拼接总时长与
+                # seg_durations 一致，否则下游字幕按 seg_durations 对齐会错位、尾部黑屏
+                fallback = max(len(seg) * 250, 500)
+                seg_durations.append(fallback)
+                seg_paths.append(_generate_silence_mp3(
+                    fallback, tmp_dir, sample_rate=22050))
+                continue
+            if _trim_enabled:
                 if _trim_enabled:
                     # 裁掉首尾真静音，seg_durations 存真实语音时长
                     seg_path, dur_ms = trim_edge_silence(
@@ -393,6 +403,13 @@ class VolcanoTTSEngine:
             shutil.rmtree(tmp_dir, ignore_errors=True)
         except Exception:
             pass
+
+        # 有静音顶上的结果不进缓存：不然下次重跑直接命中，缺的那几段永远补不回来
+        if failed_segments:
+            logger.warning("火山TTS 有 %d/%d 段没配出来，这几段是静音: 第 %s 段",
+                           len(failed_segments), len(segments),
+                           "、".join(str(i + 1) for i in failed_segments))
+            return output_path, seg_durations, pause_durations
 
         # 写缓存元数据（供下次命中时还原 seg_durations/pause_durations）
         try:

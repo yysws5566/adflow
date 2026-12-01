@@ -85,7 +85,7 @@ class MainWindow(QMainWindow):
     def _show_about(self) -> None:
         QMessageBox.about(
             self, "关于 AdFlow",
-            "AdFlow v0.1.0\n\n"
+            "AdFlow v0.2.0\n\n"
             "信息流广告 AI Agent 自动剪辑系统\n"
             "素材管理 · Agent Pipeline · 投放闭环 · 自动优化"
         )

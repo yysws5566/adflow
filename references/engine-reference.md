@@ -31,14 +31,15 @@
 | --aspect | portrait | 竖屏/横屏 |
 | --duration | 0=自动 | 目标时长秒 |
 | --prefix | 空 | 文件名前缀 |
-| --bgm | 空=轮换 | 指定 BGM 文件 |
+| --bgm | 空=轮换 | 指定 BGM 文件（不能和 --no-bgm 同用） |
+| --no-bgm | 关 | 这次不配乐（`bgm_library/` 里留着音乐也不配） |
 | --force | 关 | 已出的成品也全部重出（默认同参数重跑沿用已验过的成片只补缺） |
 
 ### 输出协议（跑完看什么）
 
 - 成片清单标记块：`===VIDEOS_START===` 里逐条 `FILE=路径` + `STATUS=OK|SKIP|FAIL` + `COMPLIANCE=PASS/FAIL`（OK=本次新出，SKIP=断点续跑沿用旧成片；出片失败时块里只有 `FAILED_STAGE=` 指明挂在哪一步）
 - 跑完自动成片体检（verify_output.py 同款检查），结尾 `VERIFY_PASS=n/m`
-- 退出码：0 全过 / 1 出片失败（看 FAILED_STAGE）/ 2 有成片没过体检 / 130 手动停
+- 退出码：0 全过 / 1 出片失败（看 FAILED_STAGE）/ 2 有成片没过体检 / 3 成片过了体检但有成片没过广告法检查（看 `[合规] 违规:` 行换词重出）/ 130 手动停
 - 体检单独重跑：`python scripts/verify_output.py --dir engine/output`（详细判定项见该文件头注释）
 
 ### 断点续跑（怎么少干重复活）
@@ -76,13 +77,15 @@ skill 版已调好的默认（不用动）：`tts.backend: edge`、`segmentation
 |---|---|
 | `ffmpeg not found` / 渲染段空 | 没装 ffmpeg → `python setup_env.py --ffmpeg` |
 | `No module named xxx` | 依赖没装全 → `python setup_env.py --deps` |
-| edge-tts 超时 / `NoAudioReceived` | 微软接口网络抖动 → 重跑一次；连发多条失败换网络或考虑付费方案 |
-| 配音 401/403 | 付费方案 key 错/过期 → 对照 tts-setup.md 重配 |
+| edge-tts 超时 / `NoAudioReceived` | 微软接口网络抖动 → 脚本已自动重试 3 次，仍失败才停；换网络后重跑同一条命令，或按 tts-setup.md 换付费方案 |
+| `配音…第 N/M 段没配出来` | 这一条片没出，不会拿静音顶上；报错里写了原因和怎么办。赶时间要缺段也出片：设环境变量 `ADFLOW_TTS_ALLOW_SILENT=1` |
+| 配音 401/403 / `MiniMax TTS 错误` | 付费方案 key 错/过期/余额不足（报错里会写是哪种）→ 对照 tts-setup.md 重配；MiniMax 国际站账号要在 .env 里加 `MINIMAX_API_URL` |
 | `素材库是空的` | 没导素材 → import_materials.py |
 | 成片画面重复多 | 素材太少（<3 条）或太短（<2s 降权）→ 补素材 |
 | 合规检查未过 | 文案触禁语（输出会指明词）→ 改词重出 |
 | 退出码 2 / 体检 FAIL | 黑帧→素材坏换素材；无声→配音丢重跑；时长不足→文案太短；方向不对→查 --aspect |
 | 退出码 1 / FAILED_STAGE=xxx | xxx 是最后一条进度（配音/素材匹配/渲染变体…），挂哪补哪；重跑同命令只补缺的 |
+| 退出码 3 / 有成片没过广告法检查 | 看上面的 `[合规] 违规: [类别] 词` 行，把那个词换成合规说法，改完文案重出（同一句文案重跑结果不会变） |
 | 渲染卡在 0% 很久 | 正常，TTS 和渲染按条进行，一条几分钟 |
 | moviepy 内存报错 | 单条素材过大（>500MB）→ 切小再导 |
 

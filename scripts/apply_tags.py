@@ -44,7 +44,8 @@ import json
 import os
 import sys
 
-sys.stdout.reconfigure(errors="replace")
+# 输出统一 UTF-8：Windows 下输出走管道时默认是 GBK，agent 读到的中文提示是乱码；编不了的字用替换符顶替，不崩
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 SKILL_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ENGINE = os.path.join(SKILL_ROOT, "engine")

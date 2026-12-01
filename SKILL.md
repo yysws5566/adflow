@@ -2,7 +2,7 @@
 name: adflow-infoflow-video
 slug: adflow0
 displayName: 带货广告视频自动出片（配音混剪全包）
-description: 想投广告不会剪视频？给产品素材，它写文案、配音、混剪、加字幕，几分钟出 3 条能直接投的带货短视频。广告法禁词自动查，全程不用剪辑软件、不用 API key。触发词：信息流素材、电商投放素材、带货短视频、批量出片、裂变视频、广告混剪。
+description: 想投广告不会剪视频？给产品素材，它写文案、配音、混剪、加字幕，几分钟出 3 条能直接投的带货短视频。广告法禁词自动查，全程不用剪辑软件、不用 API key。触发词：信息流素材、电商投放素材、带货短视频、批量出片、裂变视频、广告混剪。不接：药品/保健食品功效、金融回报、烟草、代刷代办这类宣传；素材和 BGM 要你自己有授权，不代找不代下。
 display_name: 带货广告视频自动出片（配音混剪全包）
 display_name_en: Auto Ad Video Maker
 description_zh: 给产品素材，自动写文案、配音、混剪、加字幕，几分钟出 3 条能直接投的带货短视频。
@@ -15,7 +15,7 @@ examples_en:
 - "Cut these clips into shopping ad videos"
 - "Make 3 ad variants with different copy"
 - "Check my ad script for banned words"
-version: 1.4.6
+version: 1.4.10
 author: "ayan"
 ---
 
@@ -46,24 +46,30 @@ python scripts/check_env.py
 ```
 
 - 全 [OK] → 跳到第 1 步。
-- 有 [X] → 按输出里的「怎么修」处理：
-  - 缺依赖 / 缺 ffmpeg → `python scripts/setup_env.py --all`（装依赖走清华镜像；ffmpeg 约 60MB，走国内镜像一般十几秒。中途断了、窗口关了都不怕，重跑同一条命令会接着下）
-  - 苹果 / Linux 电脑：自动装 ffmpeg 只支持 Windows，按脚本给的命令用系统自带的包管理器装；这两个系统没做过完整适配，后面出问题如实告诉用户
-  - 用户电脑连 Python 都没有 → 打开 [references/beginner-guide.md](references/beginner-guide.md)，照着「装 Python」一节一步步带用户装（装 3.12，勾选 Add to PATH）。
+- 缺依赖或缺 ffmpeg → **先问用户，同意了才装**：
+  1. 把体检结尾打的那两行告诉用户，问一句「现在装吗？」（缺什么、大概多大要多久、装在哪，照着念，不用自己编）
+  2. 用户同意 → `python scripts/setup_env.py --all`，装完再跑一次 `python scripts/check_env.py`，全 [OK] 才往下走。中途断了、窗口关了都不怕，重跑同一条命令会接着下
+  3. 用户不同意或想自己装 → 不装，停在这一步，告诉用户随时说「装环境」再来；手动装法在 [references/beginner-guide.md](references/beginner-guide.md)
+- **不问就装是违规**：装东西要联网下载、占磁盘、动 Python 环境，是用户电脑上的事，得用户点头。「一边补环境一边往下做」也不行。
+- 别的问题（Python 版本太低、配音没配 key、引擎文件不全）→ 按那一条 [X] 行的「怎么修」处理：
+  - 苹果 / Linux 电脑：自动装 ffmpeg 只支持 Windows，同样先问用户，同意后照脚本给的命令用系统自带的包管理器装；这两个系统没做过完整适配，后面出问题如实告诉用户
+  - 用户电脑连 Python 都没有 → 同样先问用户，同意后打开 [references/beginner-guide.md](references/beginner-guide.md)，照着「装 Python」一节一步步带用户装（装 3.12，勾选 Add to PATH）
 - 用户提问看不懂报错 → 截图/复制报错给你，你对照 [references/engine-reference.md](references/engine-reference.md) 的「常见报错」一节解释。
 
-### 第 1 步：配音方案（首次问一次，之后记住选择）
+### 第 1 步：配音和背景音乐（首次问一次，之后记住选择）
 
-问用户（就这一句，别展开）：
+问用户（就这两句，别展开）：
 
 > 配音用哪种？
 > A. 微软免费配音（推荐，不用注册不用 key，效果不错）
 > B. 火山引擎配音（音质更像真人，要注册账号，按量付费）
 > C. MiniMax 配音（情感表现好，要注册账号，按量付费）
+>
+> 要配背景音乐吗？要的话把音乐文件给我；不要就不配乐。
 
-- 选 A（默认）：什么都不用配，config 已设好 `tts.backend: edge`，直接下一步。
-- 选 B/C：打开 [references/tts-setup.md](references/tts-setup.md)，带用户走对应教程（注册 → 拿 key → 写进 `engine/.env` → 改 `engine/config.yaml` 的 backend）→ 跑 `check_env.py` 确认显示「key 已配置」。
-- 之后每次出片不用再问。换音色参考 tts-setup.md 的音色表（`make_videos.py --voice`）。
+- 配音选 A（默认）：什么都不用配，config 已设好 `tts.backend: edge`。选 B/C：打开 [references/tts-setup.md](references/tts-setup.md)，带用户走对应教程（注册 → 拿 key → 写进 `engine/.env` → 改 `engine/config.yaml` 的 backend）→ 跑 `check_env.py` 确认显示「key 已配置」。
+- 配乐：用户给了音乐文件 → 拷进 `engine/bgm_library/`，出片时用 `--bgm` 指定用哪首；用户说不要 → 出片时加 `--no-bgm`（音乐文件夹里留着以前的歌也不会配上）。音乐得是用户自己创作或已获授权的（红线 2），来源说不清就先问清再用。
+- 配音问过一次就不用再问；换产品时顺带问一句要不要换音乐。换音色参考 tts-setup.md 的音色表（`make_videos.py --voice`）。
 
 ### 第 2 步：导入素材 + 打标签
 
@@ -111,16 +117,17 @@ python scripts/make_videos.py --text-file 文案.txt --product-name 产品名 --
 ```
 
 - `--count` 默认 3：同一文案出多条，配音和画面组合不同（裂变）
+- 配乐按第 1 步用户说的来：要配乐加 `--bgm 音乐文件`，不配乐加 `--no-bgm`；两个都不加就会自动轮换 `engine/bgm_library/` 里的音乐
 - **断点续跑**：重跑同一条命令，上次已出且体检过的成片直接沿用（STATUS=SKIP），只补缺的条目（含上次没过体检的）；`--count` 加大也只补增量。全部重出加 `--force`
 - 跑的时长几分钟，期间把进度念给用户听（配音→匹配素材→渲染）
 - 跑完自动做成片体检（时长/画面/声音），结尾打 `VERIFY_PASS=n/m`
-- 退出码：0 全过 / 1 出片失败（`FAILED_STAGE=` 指明挂在哪一步；报错对照 engine-reference.md，常见网络问题，Edge 配音要联网）/ 2 出片了但有成片没过体检 / 130 手动停
+- 退出码：0 全过 / 1 出片失败（`FAILED_STAGE=` 指明挂在哪一步；报错对照 engine-reference.md，常见网络问题，Edge 配音要联网）/ 2 出片了但有成片没过体检 / 3 成片都过了体检、但有成片没过广告法检查 / 130 手动停
 
 ### 第 5 步：交付
 
 - **硬门禁：`VERIFY_PASS=n/m` 不是 m/m 就不能说完成。** 没过的按 FAIL_REASONS 定位：黑帧 → 素材有问题，换素材重出；无声 → 配音丢了，重跑；时长不足 → 文案太短，回第 3 步；方向不对 → 检查 `--aspect` 参数。体检也可以单独重跑：`python scripts/verify_output.py --dir engine/output`
 - 报成片绝对路径（`engine/output/` 下）+ 每条的合规检查结果（看成片清单 `===VIDEOS_START===` 块里的 FILE / STATUS / COMPLIANCE：STATUS=OK 本次新出、SKIP 续跑沿用）
-- 合规未过的条目：指出是哪句文案触的词，改完重出
+- 合规未过的条目（退出码 3，输出里有 `[合规] 违规: [类别] 词` 行）：把触发的词指给用户，换成合规说法后重出。同一句文案重跑结果不会变
 - 提醒一句：「发布前自己再过一遍画面和文案，投放内容的法律责任在使用者」
 - 用户要继续出片 → 回第 3 步；换产品 → 第 2 步补素材
 
@@ -130,12 +137,31 @@ python scripts/make_videos.py --text-file 文案.txt --product-name 产品名 --
 - 图形界面（`engine/main.py`）是可选的：用户想点点鼠标管素材也可以开，但 skill 流程全部走脚本，不依赖界面。
 - 数字人、CLIP 智能混剪这类重型功能默认关闭，用户主动问再讲（要另装环境）。
 
+### 已知限制
+
+- 合规检查是本地词表比对（广告法禁用语清单），不是法律意见；词表没拦住的表述，发布前仍要自己把关
+- 只在 Windows 上完整测过；苹果 / Linux 能跑，但没做完整适配
+- 出片速度看电脑：一条 22~30 秒的成片实测 2 分多钟（含配音和渲染），条数多、素材多时更久
+- 付费配音的 key 只存在本机的 `engine/.env`，不随包分发；这个文件别发给别人
+
+## 常见问题
+
+- **用户自己存的 txt 报「文案文件不是 UTF-8 也不是 GBK」**：用记事本打开，另存为时编码选 UTF-8（带 BOM 的和 GBK 的都能直接读）
+- **退出码 3，有成片没过广告法检查**：看输出里的 `[合规]` 行是哪个词触的，换词后重出；不要把没过的片当成功交付
+- **Edge 免费配音超时、报网络错**：脚本会自动重试 3 次；还不行这一条片报错停下，不会拿静音顶上。换网络后重跑同一条命令，已出的成片会沿用；经常不稳就换火山 / MiniMax（见第 1 步）
+- **MiniMax 体检一直说缺 Group ID**：MiniMax 要同时配 `MINIMAX_API_KEY` 和 `MINIMAX_GROUP_ID` 两行，都在 `engine/.env` 里
+- **MiniMax 报鉴权失败**：确认 key 是在国内站 platform.minimaxi.com 注册的；国际站账号要在 `engine/.env` 里加一行 `MINIMAX_API_URL`，写法见 [references/tts-setup.md](references/tts-setup.md)
+- **ffmpeg 装到一半断了**：重跑 `python scripts/setup_env.py --all`，会接着下
+- **用户嫌句和句之间太快或太慢**：改 `engine/config.yaml` 里 `segment_tts.pause_normal`（毫秒）。句间实际安静多久 ≈ 这个数 + 55 毫秒；默认 245，也就是 0.3 秒。改完要加 `--force` 重出，不然沿用旧成片
+
+## 更新记录
+
+从旧版升级先看 [CHANGELOG.md](CHANGELOG.md) 的「不兼容变更」。
+
 ## 免责声明
 
-- 本 skill 按「现状」提供（MIT 许可），作者不对使用结果作任何保证。
-- 使用者自负合规责任：请遵守你所在平台的服务条款与当地法规；生成的任何内容发布前请自查（广告法、违禁词、版权）。
-- 本包不代任何第三方品牌、不含第三方私有数据；文中出现的第三方产品名仅为功能互操作说明或示例，与相应方无关联、无赞助。
 - 你导入的素材、字体、音乐、配音的版权由你自负，商用前确认授权；成片发布前过一遍目标平台的审核规则。
+
 ## 免责与许可
 
 本 skill 按「现状」提供（MIT 许可）；作者不对使用效果作任何担保，亦不承担因使用或无法使用造成的任何损失与责任，禁止用于违法违规用途。完整免责声明与 MIT 许可证全文见 [免责声明.md](免责声明.md)。

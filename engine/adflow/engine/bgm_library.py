@@ -7,6 +7,9 @@ BGM 库小、类型趋同，无需智能匹配，退化为「扁平目录 + 文�
 
 索引文件 bgm_index.json 存纯字符串数组（文件名 basename，顺序即轮换顺序）：
     ["the_mountain-happy-485567.mp3", "the_mountain-happy-happy-music-496549.mp3"]
+
+没有清单、或清单里的文件都已不在时，文件夹里的音频按文件名顺序当作曲库
+（直接把音乐拷进文件夹也能配上，不用非得在图形界面里登记）。
 """
 import json
 import os
@@ -14,7 +17,7 @@ import shutil
 
 from adflow.config_loader import config
 
-AUDIO_EXTS = (".mp3", ".wav", ".m4a", ".ogg")
+AUDIO_EXTS = (".mp3", ".wav", ".m4a", ".ogg", ".flac")
 
 
 class BGMLibrary:
@@ -27,9 +30,8 @@ class BGMLibrary:
     # ── 读取 ──
     def load(self) -> list[str]:
         """返回 basename 列表（保持顺序，剔除已不存在的文件）。兼容旧对象数组格式。"""
-        raw = self._read_raw()
         names = []
-        for e in raw:
+        for e in self._read_raw():
             if isinstance(e, dict):
                 fp = e.get("file_path", "") or e.get("file", "")
             else:
@@ -39,7 +41,15 @@ class BGMLibrary:
             base = os.path.basename(fp.replace("\\", "/"))
             if base and os.path.exists(os.path.join(self.bgm_dir, base)):
                 names.append(base)
-        return names
+        if names:
+            return names
+        # 清单里一个现存文件都对不上（从没在图形界面登记过，或登记过的都已不在）：
+        # 把文件夹里的音频按文件名顺序当作曲库。以前这种情况直接当空库，
+        # 把音乐拷进文件夹的人出片没有配乐，也没人告诉他为什么
+        if not os.path.isdir(self.bgm_dir):
+            return []
+        return sorted(n for n in os.listdir(self.bgm_dir)
+                      if n.lower().endswith(AUDIO_EXTS))
 
     def paths(self) -> list[str]:
         """绝对路径列表（渲染/轮换用），顺序同 load()。"""
@@ -67,6 +77,9 @@ class BGMLibrary:
         names = self.load()
         if base not in names:
             names.append(base)
+            self.save(names)
+        elif not os.path.exists(self.index_path):
+            # 清单文件还没有（上面的列表是按文件夹扫描出来的）：把现在的顺序落成清单，之后的增删才有地方记
             self.save(names)
         return base
 

@@ -6,7 +6,7 @@
 
 ## A. 微软 Edge-TTS（默认，免费，推荐先用这个）
 
-- 不用注册、不用 key、不限量（微软公网接口，稳定性一般，偶尔超时重跑即可）
+- 不用注册、不用 key、不限量（微软公网接口，国内网络偶尔超时；脚本会自动重试 3 次，还不行这条片报错停下，换网络重跑同一条命令就行）
 - 常用音色（`--voice` 参数或改 `engine/config.yaml` 的 `tts.edge_tts.voice`）：
 
 | 音色名 | 效果 |
@@ -45,13 +45,23 @@
    MINIMAX_GROUP_ID=你的GroupID
    ```
 4. `engine/config.yaml`：`backend: edge` 改成 `backend: minimax`
-5. 验证：`python scripts/check_env.py` → 显示「配音方案: MiniMax（key 已配置）」
+5. 验证：`python scripts/check_env.py` → 显示「配音方案: MiniMax（API key 和 Group ID 都已配置）」
+
+脚本默认连 MiniMax **国内站**，上面这样注册的 key 直接能用。如果你用的是国际站账号（platform.minimax.io），要在 `engine/.env` 里再加一行：`MINIMAX_API_URL=https://api.minimax.io/v1/t2a_v2`
 
 常用音色：Chinese_Warm_Woman（温柔女声，默认）、Chinese_Sweet_Girl、Chinese_Calm_Man。改 `config.yaml` → `tts.minimax.voice`。
 
 ## 换回免费方案
 
 `engine/config.yaml` 里 `tts.backend` 改回 `edge` 即可，随时可换。
+
+## 配音失败了怎么办
+
+- 某一句没配出来，脚本会自动重试 3 次（每次隔 1.5 秒），网络抖动基本都能过。
+- 重试完还不行，**这一条片直接报错停下，不会拿静音顶上去**。报错最后一行写了原因和怎么办，常见两种：
+  - Edge 免费配音连不上 → 换个网络，重跑同一条命令。已经出好的片会沿用，只补缺的。
+  - 付费方案报鉴权失败 / 余额不足 → 对照上面 B、C 检查 `engine/.env`，或先改回 `edge`。
+- 确实要「缺几句也先出片」：出片前设环境变量 `ADFLOW_TTS_ALLOW_SILENT=1`（PowerShell 里写 `$env:ADFLOW_TTS_ALLOW_SILENT=1`）。这时没配出来的那几句是静音、字幕还在，日志里会警告是第几段。
 
 ## 注意
 
