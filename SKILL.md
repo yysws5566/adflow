@@ -15,7 +15,7 @@ examples_en:
 - "Cut these clips into shopping ad videos"
 - "Make 3 ad variants with different copy"
 - "Check my ad script for banned words"
-version: 1.4.10
+version: 1.4.11
 author: "ayan"
 ---
 
@@ -152,7 +152,7 @@ python scripts/make_videos.py --text-file 文案.txt --product-name 产品名 --
 - **MiniMax 体检一直说缺 Group ID**：MiniMax 要同时配 `MINIMAX_API_KEY` 和 `MINIMAX_GROUP_ID` 两行，都在 `engine/.env` 里
 - **MiniMax 报鉴权失败**：确认 key 是在国内站 platform.minimaxi.com 注册的；国际站账号要在 `engine/.env` 里加一行 `MINIMAX_API_URL`，写法见 [references/tts-setup.md](references/tts-setup.md)
 - **ffmpeg 装到一半断了**：重跑 `python scripts/setup_env.py --all`，会接着下
-- **用户嫌句和句之间太快或太慢**：改 `engine/config.yaml` 里 `segment_tts.pause_normal`（毫秒）。句间实际安静多久 ≈ 这个数 + 55 毫秒；默认 245，也就是 0.3 秒。改完要加 `--force` 重出，不然沿用旧成片
+- **用户嫌句和句之间太快或太慢**：改 `engine/config.yaml` 里 `segment_tts.pause_normal`（毫秒），对微软配音和 CosyVoice 有效。句间实际安静多久 ≈ 这个数 + 55 毫秒；默认 245，也就是 0.3 秒。改完要加 `--force` 重出，不然沿用旧成片。火山配音不看这个数（按句子角色定停顿），MiniMax 配音不插停顿
 
 ## 更新记录
 
