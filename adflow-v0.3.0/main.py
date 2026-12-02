@@ -184,7 +184,7 @@ def main():
         status_parts.append("AI ✗")
 
     window.status_bar.showMessage(
-        f"AdFlow v0.3.0  |  {' | '.join(status_parts)}  |  {config.db_path}"
+        f"AdFlow v0.3.1  |  {' | '.join(status_parts)}  |  {config.db_path}"
     )
 
     window.show()

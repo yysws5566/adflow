@@ -59,6 +59,22 @@ python main.py
 
 没有 API Key 也能用：选本地 Ollama 出文案 + Edge 出配音，全程零费用。
 
+### 配音怎么配
+
+出片用的配音在「设置 → 🔌 API/模型」的「🔊 配音」里选，选完点「🔊 测试配音」，显示「配音合成成功」才算配好。下面那块「不知道 Key 哪来？」是分步的取 Key 教程，跟着选中的平台走。
+
+| 配音 | 要不要 Key | `config.yaml` 里 `tts.backend` |
+|------|------|------|
+| 微软 Edge（免费） | 不用 | `edge` |
+| MiniMax（按字数计费） | `MINIMAX_API_KEY`、`MINIMAX_GROUP_ID` | `minimax` |
+| 火山引擎（有免费试用额度） | `VOLCANO_TTS_APP_ID`、`VOLCANO_TTS_TOKEN` | `volcano` |
+
+没有 Key 就选微软 Edge：程序自带的默认值是火山引擎，没 Key 出不了片。Key 填在设置页或 `.env` 里都行。
+
+想要更多音色、想看带图的步骤：仓库根目录的 [references/tts-setup.html](../references/tts-setup.html)（图解）和 [references/tts-setup.md](../references/tts-setup.md)。那两份是给命令行版写的，在这个程序里这样对应：`engine/.env`、`engine/config.yaml` 就是本目录下的 `.env`、`config.yaml`；「跑体检」换成点「测试配音」。
+
+留意：火山走的是旧版控制台的接口，官方说以后会逐步下线，到时候换 MiniMax 或微软免费配音。
+
 ## 使用流程
 
 1. 素材页导入视频素材

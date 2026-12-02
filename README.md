@@ -40,7 +40,7 @@ flowchart LR
 ## 三大特点
 
 1. **不依赖任何大模型 API**：写文案、看图打标签这些「AI 活」由 Claude 本身完成，引擎层是纯本地确定性执行（Edge-TTS 配音 + 标签匹配 + ffmpeg 渲染），没有 API key 也能全流程跑通
-2. **配音可选可换**：默认微软 Edge-TTS（免费、无需注册）；想要更真人的音色，内置火山引擎、MiniMax 的注册配置教程，按教程配一次 key 即可
+2. **配音可选可换**：默认微软 Edge-TTS（免费、无需注册）；想要更多音色，可以接 MiniMax、火山引擎的官方配音接口，配一次 key 即可。有给纯小白的[图文配置教程](references/tts-setup.html)（[文字版](references/tts-setup.md)），用 skill 时 AI 会一步步带着配
 3. **纯小白友好**：所有操作都是一句话让 Claude 干，脚本输出全是大白话；从装 Python 开始的手把手引导文档齐备
 
 ## 系统要求

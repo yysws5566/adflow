@@ -108,12 +108,12 @@ def trim_edge_silence(
     )
     if result.returncode != 0 or not os.path.exists(output_path):
         logger.warning("静音裁剪失败，保留原文件: %s", audio_path)
-        return audio_path, src_ms
+        return audio_path, _decoded_duration_ms(audio_path) or src_ms
 
     trimmed_ms = _decoded_duration_ms(output_path) or _probe_duration_ms(output_path)
     if trimmed_ms < min_keep_ms:
         # 极短文本裁剪后过短，放弃裁剪，保留原音频
-        return audio_path, src_ms
+        return audio_path, _decoded_duration_ms(audio_path) or src_ms
 
     logger.debug(
         "静音裁剪: %s %dms → %dms",

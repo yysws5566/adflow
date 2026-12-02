@@ -51,7 +51,7 @@ tts:
   minimax:
     api_key: ''
     group_id: ''
-    voice: Chinese_Warm_Woman
+    voice: female-chengshu
   volcano:
     app_id: ''
     access_token: ''
@@ -261,10 +261,10 @@ segmentation:
     - 8
     - 18
 segment_tts:
-  # 句和句之间插入的停顿（毫秒）。微软配音、CosyVoice 按它来：实际安静多久 ≈ 这个数 + 每句保留的头 20ms + 尾 50ms，
-  # 成片里量出来约 0.3 秒（觉得快了慢了只改这一个数）。
-  # 火山配音不看它：按句子角色定（钩子后 100、正文后 180、结尾引导前 400），写在 volcano_tts.py 的 ROLE_PAUSE。
-  # MiniMax 配音不插停顿
+  # 句和句之间插入的停顿（毫秒）。四种配音（微软、CosyVoice、火山、MiniMax）都按它来。
+  # 微软 / 火山 / MiniMax 会把每句头尾裁到只剩头 20ms + 尾 50ms（下面 trim_* 四项），
+  # 所以成片里句间实际安静多久 ≈ 这个数 + 55 毫秒，约 0.3 秒（觉得快了慢了只改这一个数）。
+  # CosyVoice 不裁静音，句间 = 这个数 + 每句自带的头尾静音。
   pause_normal: 245
   concat_method: ffmpeg
   normalize_volume: true
