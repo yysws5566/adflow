@@ -741,6 +741,7 @@ class AdPipeline:
                 account_id=account_id,
                 platform=platform,
                 progress_callback=progress_callback,
+                aspect_ratio=aspect_ratio,
             )
             result.variants = all_variants
 
@@ -1055,7 +1056,7 @@ class AdPipeline:
                          narration_map, segment_timing_map, narration_gender_map,
                          shot_targets_map,
                          variant_count, bgm_files, account_id, platform,
-                         progress_callback):
+                         progress_callback, aspect_ratio="portrait"):
         """Phase 5: 变体工厂 + 合规审查 → 返回 all_variants（副作用：append result.warnings）"""
         self._report(progress_callback, "渲染变体视频...")
         all_variants = []

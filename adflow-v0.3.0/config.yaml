@@ -261,7 +261,11 @@ segmentation:
     - 8
     - 18
 segment_tts:
-  pause_normal: 380
+  # 句和句之间插入的停顿（毫秒）。微软配音、CosyVoice 按它来：实际安静多久 ≈ 这个数 + 每句保留的头 20ms + 尾 50ms，
+  # 成片里量出来约 0.3 秒（觉得快了慢了只改这一个数）。
+  # 火山配音不看它：按句子角色定（钩子后 100、正文后 180、结尾引导前 400），写在 volcano_tts.py 的 ROLE_PAUSE。
+  # MiniMax 配音不插停顿
+  pause_normal: 245
   concat_method: ffmpeg
   normalize_volume: true
   trim_silence: true

@@ -24,13 +24,13 @@ logger = logging.getLogger("adflow.tts")
 
 
 def _get_pause_normal_ms() -> int:
-    """读取 segment_tts.pause_normal 配置，单位ms"""
+    """读取 segment_tts.pause_normal 配置，单位ms（和 config.yaml 里的默认值保持一致）"""
     try:
         from adflow.config_loader import config
         seg_tts = config.get("segment_tts", {}) or {}
-        return int(seg_tts.get("pause_normal", 380))
+        return int(seg_tts.get("pause_normal", 245))
     except Exception:
-        return 300
+        return 245
 
 
 def _generate_silence_mp3(duration_ms: int, tmp_dir: str,
@@ -667,15 +667,14 @@ class EdgeTTSEngine:
             pct = int((speech_rate - 1.0) * 100)
             rate = f"{'+' if pct >= 0 else ''}{pct}%"
 
-        # 构建 SSML
-        ssml = (
-            f'<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" '
-            f'xml:lang="zh-CN">'
-            f'<voice name="{self.voice}">'
-            f'<prosody rate="{rate}" pitch="{pitch}">{text}</prosody>'
-            f'</voice>'
-            f'</speak>'
-        )
+        # 构建 Edge 参数。注意：edge-tts 只接受纯文本 + rate/pitch 参数；
+        # 传 SSML 字符串会被当成正文念出来（实测四个字出来 141KB，正常 9.5KB），
+        # 技能包 10 月已修正，这里同步成一样的写法
+        kwargs = {}
+        if rate and rate not in ("+0%", "0%"):
+            kwargs["rate"] = rate
+        if pitch and pitch not in ("+0%", "0%", "+0Hz", "0Hz"):
+            kwargs["pitch"] = pitch
 
         logger.info(
             f"EdgeTTS 合成: {text[:40]}... voice={self.voice} "
@@ -685,7 +684,7 @@ class EdgeTTSEngine:
         # edge-tts 是异步的，用 asyncio.run 执行（get_event_loop 在 3.10+ 已废弃）
         async def _run():
             import edge_tts
-            communicate = edge_tts.Communicate(ssml, voice=self.voice)
+            communicate = edge_tts.Communicate(text, voice=self.voice, **kwargs)
             await communicate.save(output_path)
 
         asyncio.run(_run())
@@ -723,9 +722,21 @@ class EdgeTTSEngine:
         if pause_ms is None:
             pause_ms = _get_pause_normal_ms()
 
-        # ── 分段结果缓存（内容寻址）：同 segments/voice/emotion/pause/speech_rate/roles 命中跳过合成 ──
+        # ── 静音裁剪配置（裁掉每句头尾的纯静音，让段间停顿 = 真实听感间隔）──
+        # Edge 每句配音头尾自带大段纯静音（实测开头约 180ms、结尾约 550ms），
+        # 不裁的话全叠在停顿上，句间实际安静 1 秒多；以前配置里写着要裁，这段代码却没接
+        from adflow.engine.audio_trim import trim_edge_silence
+        seg_tts = config.get("segment_tts", {}) or {}
+        trim_enabled = bool(seg_tts.get("trim_silence", True))
+        trim_db = float(seg_tts.get("trim_threshold_db", -50.0))
+        trim_keep_head = int(seg_tts.get("trim_keep_head_ms", 20))
+        trim_keep_tail = int(seg_tts.get("trim_keep_tail_ms", 50))
+
+        # ── 分段结果缓存（内容寻址）：同 segments/voice/emotion/pause/裁剪参数/语速/roles 命中跳过合成 ──
+        # 裁剪的四个参数都要进编号：只记「裁不裁」的话，改了保留时长还会沿用旧配音，等于白改
         cache_key = (f"{'|'.join(segments)}|{self.voice}|{emotion}|{pause_ms}|"
-                     f"{speech_rate}|{'|'.join(segment_roles or [])}")
+                     f"trim={trim_enabled}|{trim_db}|{trim_keep_head}|{trim_keep_tail}"
+                     f"|{speech_rate}|{'|'.join(segment_roles or [])}")
         cache_id = hashlib.md5(cache_key.encode("utf-8")).hexdigest()[:8]
         # 忽略调用方传入的 output_path，按内容寻址，避免按 script_id 隔离导致同文案重复合成
         output_path = os.path.join(self.output_dir, f"edge_seg_{cache_id}.mp3")
@@ -761,12 +772,21 @@ class EdgeTTSEngine:
             try:
                 self.synthesize(seg, seg_path, emotion=emotion,
                                 speech_rate=(speech_rate if speech_rate > 0 else 1.0))
+                dur_ms = 0
+                if trim_enabled:
+                    # 裁掉这句头尾的纯静音，时长按裁后的算（字幕和镜头跟着对齐）
+                    seg_path, dur_ms = trim_edge_silence(
+                        seg_path, threshold_db=trim_db,
+                        keep_head_ms=trim_keep_head,
+                        keep_tail_ms=trim_keep_tail)
+                if dur_ms <= 0:
+                    # 没开裁剪，或裁剪失败退回了原文件：按原文件量时长
+                    from moviepy import AudioFileClip
+                    ac = AudioFileClip(seg_path)
+                    dur_ms = int(ac.duration * 1000)
+                    ac.close()
                 seg_paths.append(seg_path)
-                from moviepy import AudioFileClip
-                ac = AudioFileClip(seg_path)
-                dur = max(int(ac.duration * 1000), 200)
-                seg_durations.append(dur)
-                ac.close()
+                seg_durations.append(max(dur_ms, 200))
             except Exception as e:
                 logger.error(f"EdgeTTS 分段{i}合成失败: {e}")
                 fallback = max(len(seg) * 250, 500)

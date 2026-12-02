@@ -255,9 +255,9 @@ class VolcanoTTSEngine:
             try:
                 from adflow.config_loader import config as _cfg
                 seg_tts = _cfg.get("segment_tts", {}) or {}
-                pause_ms = int(seg_tts.get("pause_normal", 380))
+                pause_ms = int(seg_tts.get("pause_normal", 245))
             except Exception:
-                pause_ms = 380
+                pause_ms = 245
 
         tmp_dir = tempfile.mkdtemp(prefix="vol_tts_seg_")
         seg_paths = []
