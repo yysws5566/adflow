@@ -15,7 +15,7 @@ examples_en:
 - "Cut these clips into shopping ad videos"
 - "Make 3 ad variants with different copy"
 - "Check my ad script for banned words"
-version: 1.4.11
+version: 1.4.12
 author: "ayan"
 ---
 

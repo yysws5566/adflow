@@ -234,10 +234,21 @@ class VolcanoTTSEngine:
         if segment_roles is None:
             segment_roles = ["default"] * len(segments)
 
-        # ── 内容寻址缓存：同 segments/voice/emotion/pause/speech_rate/roles 命中跳过合成 ──
+        # ── 静音裁剪配置（裁掉 TTS 首尾真静音，让段间停顿=真实听感间隔）──
+        from adflow.engine.audio_trim import trim_edge_silence
+        _tts_cfg = config.get("segment_tts", {}) or {}
+        _trim_enabled = bool(_tts_cfg.get("trim_silence", True))
+        _trim_db = float(_tts_cfg.get("trim_threshold_db", -50.0))
+        _trim_keep_head = int(_tts_cfg.get("trim_keep_head_ms", 20))
+        _trim_keep_tail = int(_tts_cfg.get("trim_keep_tail_ms", 50))
+
+        # ── 内容寻址缓存：同 segments/voice/emotion/pause/裁剪参数/speech_rate/roles 命中跳过合成 ──
+        # 裁剪参数要进编号：一是不然改了裁剪还会沿用旧配音，等于白改；
+        # 二是 1.4.8～1.4.11 关着裁静音时存进去的缓存本身就是静音，换个编号让它们自然失效
         import hashlib
         cache_key = (f"{'|'.join(segments)}|{self.voice}|{emotion}|{pause_ms}|"
-                     f"{speech_rate}|{'|'.join(segment_roles)}")
+                     f"trim={_trim_enabled}|{_trim_db}|{_trim_keep_head}|{_trim_keep_tail}"
+                     f"|{speech_rate}|{'|'.join(segment_roles)}")
         cache_id = hashlib.md5(cache_key.encode("utf-8")).hexdigest()[:8]
         cache_path = os.path.join(self.output_dir, f"vol_seg_{cache_id}.mp3")
         meta_path = cache_path + ".meta.json"
@@ -266,13 +277,6 @@ class VolcanoTTSEngine:
         seg_paths = []
         seg_durations = []
         failed_segments = []  # 没配出来、被静音顶上的段序号（只有允许缺段出片时才会非空）
-        # ── 静音裁剪配置（裁掉 TTS 首尾真静音，让段间停顿=真实听感间隔）──
-        from adflow.engine.audio_trim import trim_edge_silence
-        _tts_cfg = config.get("segment_tts", {}) or {}
-        _trim_enabled = bool(_tts_cfg.get("trim_silence", True))
-        _trim_db = float(_tts_cfg.get("trim_threshold_db", -50.0))
-        _trim_keep_head = int(_tts_cfg.get("trim_keep_head_ms", 20))
-        _trim_keep_tail = int(_tts_cfg.get("trim_keep_tail_ms", 50))
 
         # ── 语速配置（角色语速 × 整体基准语速）──
         # 配音的重试和「失败要不要报错」和 Edge / MiniMax 共用一套，写在 tts_engine 里
@@ -319,27 +323,21 @@ class VolcanoTTSEngine:
                 seg_paths.append(_generate_silence_mp3(
                     fallback, tmp_dir, sample_rate=22050))
                 continue
+            # 走到这里说明这一段配出来了（配不出来的在上面就处理完了）。
+            # 以前这里多套了一层「裁不裁」的判断：关着裁静音时，配好的这段会被换成静音
             if _trim_enabled:
-                if _trim_enabled:
-                    # 裁掉首尾真静音，seg_durations 存真实语音时长
-                    seg_path, dur_ms = trim_edge_silence(
-                        seg_path, threshold_db=_trim_db,
-                        keep_head_ms=_trim_keep_head,
-                        keep_tail_ms=_trim_keep_tail)
-                    seg_durations.append(dur_ms)
-                else:
-                    from moviepy import AudioFileClip
-                    ac = AudioFileClip(seg_path)
-                    seg_durations.append(max(int(ac.duration * 1000), 200))
-                    ac.close()
-                seg_paths.append(seg_path)
+                # 裁掉首尾真静音，seg_durations 存真实语音时长
+                seg_path, dur_ms = trim_edge_silence(
+                    seg_path, threshold_db=_trim_db,
+                    keep_head_ms=_trim_keep_head,
+                    keep_tail_ms=_trim_keep_tail)
+                seg_durations.append(dur_ms)
             else:
-                # 与 CosyVoice/Edge 对齐：失败段插入等长静音占位，保证拼接总时长与
-                # seg_durations 一致，否则下游字幕按 seg_durations 对齐会错位、尾部黑屏
-                fallback = max(len(seg) * 250, 500)
-                seg_durations.append(fallback)
-                seg_paths.append(_generate_silence_mp3(
-                    fallback, tmp_dir, sample_rate=22050))
+                from moviepy import AudioFileClip
+                ac = AudioFileClip(seg_path)
+                seg_durations.append(max(int(ac.duration * 1000), 200))
+                ac.close()
+            seg_paths.append(seg_path)
 
         valid_paths = [sp for sp in seg_paths if sp]
         if not valid_paths:
