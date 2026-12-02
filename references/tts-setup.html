@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>配音配置图解</title>
+<style>
+  body { margin: 0; padding: 24px 16px 48px; font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif; color: #1f2937; background: #fff; line-height: 1.7; }
+  main { max-width: 860px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .lead { color: #6b7280; font-size: 14px; margin: 0 0 8px; }
+  section { margin-top: 36px; }
+  h2 { font-size: 18px; margin: 0 0 10px; }
+  p { font-size: 14px; margin: 8px 0; }
+  .win { border: 1px solid #d1d5db; border-radius: 8px; overflow: hidden; font-size: 14px; }
+  .bar { background: #e5e7eb; padding: 6px 12px; font-size: 13px; color: #4b5563; }
+  .win-body { display: flex; min-height: 190px; }
+  .menu { width: 36%; background: #f9fafb; border-right: 1px solid #d1d5db; padding: 10px 12px; }
+  .pane { flex: 1; padding: 12px 16px; }
+  .item { padding: 3px 8px; border-radius: 4px; }
+  .hl { background: #fff7ed; outline: 2px solid #f59e0b; border-radius: 4px; font-weight: 600; }
+  .btn { display: inline-block; border: 1px solid #9ca3af; border-radius: 4px; padding: 0 8px; background: #fff; font-size: 13px; }
+  .field { display: inline-block; border: 1px dashed #9ca3af; border-radius: 4px; padding: 0 8px; font-family: Consolas, "Courier New", monospace; background: #fff; }
+  .warn { color: #b91c1c; font-weight: 600; }
+  .flow { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; }
+  .step { border: 1px solid #d1d5db; border-radius: 8px; padding: 10px 12px; background: #f9fafb; flex: 1 1 150px; font-size: 14px; }
+  .step b { display: block; }
+  .arrow { align-self: center; color: #6b7280; font-size: 18px; }
+  pre { background: #1f2937; color: #e5e7eb; border-radius: 8px; padding: 12px 14px; font-size: 14px; overflow: auto; line-height: 1.8; font-family: Consolas, "Courier New", monospace; }
+  .mark { background: #f59e0b; color: #111827; border-radius: 3px; padding: 0 3px; font-weight: 600; }
+  .old { color: #9ca3af; text-decoration: line-through; }
+  .ok { color: #6ee7b7; font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+  <h1>配音配置图解</h1>
+  <p class="lead">配合《配音配置教程》看。图是自己画的示意图，不是平台截图；平台界面改版时以平台页面为准。</p>
+
+  <section>
+    <h2>图 1　总共就四步（两种平台都一样）</h2>
+    <div class="flow">
+      <div class="step"><b>① 注册账号，拿到 key</b>MiniMax 看图 2<br>火山看图 3</div>
+      <div class="arrow">→</div>
+      <div class="step"><b>② 写进 engine/.env</b>图 4</div>
+      <div class="arrow">→</div>
+      <div class="step"><b>③ 改 engine/config.yaml</b>图 5</div>
+      <div class="arrow">→</div>
+      <div class="step"><b>④ 跑体检</b>图 6</div>
+    </div>
+  </section>
+
+  <section>
+    <h2>图 2　MiniMax：拿 API Key 和 Group ID</h2>
+    <div class="win">
+      <div class="bar">MiniMax 开放平台（platform.minimax.cn，登录后）</div>
+      <div class="win-body">
+        <div class="menu">
+          <div class="item hl">账户管理</div>
+          <div class="item">接口密钥</div>
+          <div class="item">账户信息</div>
+          <div class="item">余额</div>
+        </div>
+        <div class="pane">
+          <p><b>① 接口密钥</b>　点 <span class="btn">创建新的 API Key</span>　→　复制 <span class="field">API Key</span></p>
+          <p><b>② 账户信息</b>　找到 <span class="field">Group ID</span>　→　复制</p>
+          <p><b>③ 余额</b>　按字数计费，从这里扣钱，先充一点</p>
+          <p class="warn">两个值都要，少一个出不了片。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>图 3　火山引擎：创建应用、领试用、拿两个值</h2>
+    <div class="win">
+      <div class="bar"><span class="hl">旧版控制台 ▾</span>　豆包语音控制台（console.volcengine.com/speech/app）</div>
+      <div class="win-body">
+        <div class="menu">
+          <div class="item">应用管理</div>
+          <div class="item">语音合成</div>
+          <div class="item">API 服务中心</div>
+        </div>
+        <div class="pane">
+          <p><b>① 应用管理</b>　点 <span class="btn">创建应用</span>：名称随便填，服务勾上「语音合成」</p>
+          <p><b>② 语音合成</b>　点 <span class="btn hl">试用</span> 领免费额度　<span class="warn">别点「开通」</span>（点了开始计费）</p>
+          <p><b>③ API 服务中心</b>　选「语音合成」　→　复制 <span class="field">APP ID</span> 和 <span class="field">Access Token</span></p>
+        </div>
+      </div>
+    </div>
+    <p>进控制台先看左上角：显示「新版」就点下拉框切到「旧版」。新版发的那种 API Key 这个工具不认。</p>
+  </section>
+
+  <section>
+    <h2>图 4　engine/.env 里写什么</h2>
+    <p>用记事本打开 skill 目录下的 <span class="field">engine/.env</span>（没有就新建），选你用的那一家粘两行，等号右边换成自己的：</p>
+    <p><b>MiniMax</b></p>
+<pre>MINIMAX_API_KEY=<span class="mark">这里粘贴你的APIKey</span>
+MINIMAX_GROUP_ID=<span class="mark">这里粘贴你的GroupID</span></pre>
+    <p><b>火山</b></p>
+<pre>VOLCANO_TTS_APP_ID=<span class="mark">这里粘贴你的APPID</span>
+VOLCANO_TTS_TOKEN=<span class="mark">这里粘贴你的AccessToken</span></pre>
+    <p class="warn">这个文件是钥匙，别发给别人。记事本存档时别把文件名存成 .env.txt。</p>
+  </section>
+
+  <section>
+    <h2>图 5　engine/config.yaml 改哪一行</h2>
+    <p>找到 <span class="field">tts:</span> 下面的 <span class="field">backend</span>，只改这一行，别的行不动：</p>
+<pre>tts:
+  backend: edge        ← 原来是这样
+  backend: <span class="mark">minimax</span>     ← 用 MiniMax，改成这一行
+  backend: <span class="mark">volcano</span>     ← 用火山，改成这一行</pre>
+    <p>想换回免费配音，把这一行改回 <span class="field">edge</span> 就行。</p>
+  </section>
+
+  <section>
+    <h2>图 6　体检通过长什么样</h2>
+    <p>在 skill 目录下运行 <span class="field">python scripts/check_env.py</span>，看到对应的那一行才算配好：</p>
+<pre>配音方案: <span class="ok">MiniMax（API key 和 Group ID 都已配置）</span>      ← 用 MiniMax
+配音方案: <span class="ok">火山引擎（key 已配置）</span>                    ← 用火山
+配音方案: <span class="ok">Edge-TTS（微软免费，无需任何 key）</span>         ← 用微软免费配音</pre>
+    <p>然后出 1 条片，听到声音就配完了。</p>
+  </section>
+</main>
+</body>
+</html>

@@ -555,10 +555,10 @@ class CosyVoiceEngine:
                     pause_durations[i] = pause_ms
 
         from adflow.utils.ffmpeg_finder import get_ffmpeg_cmd
-        total_seg_sec = sum(seg_durations) / 1000.0
-        afade_out_start = max(0, total_seg_sec - 0.03)
-        afade_filter = (f"afade=t=in:st=0:d=0.03,"
-                        f"afade=t=out:st={afade_out_start:.4f}:d=0.03")
+        # 只做淡入，不做淡出。拼接清单里每个 mp3 的登记时长都比实际解码长几十毫秒，ffmpeg 拼接时
+        # 时间戳按登记时长累加，越往后越超前（8 句 + 7 段静音约 0.8 秒）；淡出是按时间戳工作的，
+        # 加了它最后一句会提前 0.8 秒左右被拉成静音。每句结尾本来就留着静音，也不需要淡出
+        afade_filter = "afade=t=in:st=0:d=0.03"
         result = subprocess.run(
             [get_ffmpeg_cmd(), "-y", "-f", "concat", "-safe", "0",
              "-i", concat_list, "-c:a", "libmp3lame", "-q:a", "2",
@@ -834,11 +834,15 @@ class EdgeTTSEngine:
                         keep_head_ms=trim_keep_head,
                         keep_tail_ms=trim_keep_tail)
                 if dur_ms <= 0:
-                    # 没开裁剪，或裁剪失败退回了原文件：按原文件量时长
-                    from moviepy import AudioFileClip
-                    ac = AudioFileClip(seg_path)
-                    dur_ms = int(ac.duration * 1000)
-                    ac.close()
+                    # 没开裁剪，或裁剪失败退回了原文件：按解码出来的采样数算时长。
+                    # mp3 里登记的时长比实际解码出来的长几十毫秒，按登记值排字幕，一句差一点，越往后越早
+                    from adflow.engine.audio_trim import _decoded_duration_ms
+                    dur_ms = _decoded_duration_ms(seg_path)
+                    if dur_ms <= 0:
+                        from moviepy import AudioFileClip
+                        ac = AudioFileClip(seg_path)
+                        dur_ms = int(ac.duration * 1000)
+                        ac.close()
                 seg_paths.append(seg_path)
                 seg_durations.append(max(dur_ms, 200))
             except Exception as e:
@@ -876,10 +880,10 @@ class EdgeTTSEngine:
                     pause_durations[i] = pause_ms
 
         from adflow.utils.ffmpeg_finder import get_ffmpeg_cmd
-        total_seg_sec = sum(seg_durations) / 1000.0
-        afade_out_start = max(0, total_seg_sec - 0.03)
-        afade_filter = (f"afade=t=in:st=0:d=0.03,"
-                        f"afade=t=out:st={afade_out_start:.4f}:d=0.03")
+        # 只做淡入，不做淡出。拼接清单里每个 mp3 的登记时长都比实际解码长几十毫秒，ffmpeg 拼接时
+        # 时间戳按登记时长累加，越往后越超前（8 句 + 7 段静音约 0.8 秒）；淡出是按时间戳工作的，
+        # 加了它最后一句会提前 0.8 秒左右被拉成静音。每句结尾本来就留着静音，也不需要淡出
+        afade_filter = "afade=t=in:st=0:d=0.03"
         result = subprocess.run(
             [get_ffmpeg_cmd(), "-y", "-f", "concat", "-safe", "0",
              "-i", concat_list, "-c:a", "libmp3lame", "-q:a", "2",

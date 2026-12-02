@@ -78,11 +78,11 @@ class ReviewDialog(QDialog):
         speed_row.addWidget(self.speed_label)
         voice_layout.addLayout(speed_row)
 
-        # 句间停顿（AI 自动=按镜头角色动态：开头快收尾慢）
+        # 句间停顿（AI 自动=用 config 的 segment_tts.pause_normal，默认约 0.3 秒）
         pause_row = QHBoxLayout()
         pause_row.addWidget(QLabel("句间停顿:"))
         self.pause_combo = QComboBox()
-        self.pause_combo.addItem("AI 自动（按镜头角色）", 0)
+        self.pause_combo.addItem("AI 自动（默认约 0.3 秒）", 0)
         self.pause_combo.addItem("短（0.2 秒）", 200)
         self.pause_combo.addItem("标准（0.4 秒）", 400)
         self.pause_combo.addItem("长（0.7 秒）", 700)
@@ -203,7 +203,7 @@ class ReviewDialog(QDialog):
             "speech_rate": 0.0 if abs(self.speech_rate - 1.0) < 1e-6 else self.speech_rate,
             "shot_duration_ms": self.shot_duration_ms,
             "bgm_file": self.bgm_file,
-            # 句间停顿：0=AI 自动（按角色动态），>0=固定毫秒
+            # 句间停顿：0=用 config 的默认间隔（segment_tts.pause_normal），>0=固定毫秒
             "pause_ms": self.pause_combo.currentData() or 0,
             "edited_text": self.text_edit.toPlainText() if not self.text_edit.isReadOnly() else "",
         }

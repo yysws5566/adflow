@@ -102,7 +102,7 @@ class AdPipeline:
         self.filter_enabled = fs.get("enabled", True) if isinstance(fs, dict) else True
         self._shot_dur_override = 0  # 审核弹窗设置的镜头时长（0=用 config）
         self._bgm_override = ""      # 审核弹窗指定的 BGM 绝对路径（空=自动轮换）
-        self._pause_ms_override = None  # 审核弹窗设置的句间停顿（None=AI 按角色动态）
+        self._pause_ms_override = None  # 审核弹窗设置的句间停顿（None=用 config 的 segment_tts.pause_normal）
         self._digital_human = ""     # 审核弹窗指定的数字人形象（""=不选 / "auto"=按配音性别自动）
         self._dh_auto_index: dict[str, int] = {}  # auto 模式按性别轮换计数（gender → 已用数）
         self._should_cancel = None  # Callable[[], bool] | None — 出片取消回调
@@ -947,7 +947,7 @@ class AdPipeline:
                     try:
                         mp3_path, seg_durs, pause_durs = tts.synthesize_segments(
                             all_segments, out_path, emotion=emotion,
-                            # 审核弹窗选了固定停顿则用固定值，None=引擎按角色动态
+                            # 审核弹窗选了固定停顿则用固定值，None=引擎用 config 里的默认间隔（segment_tts.pause_normal）
                             pause_ms=self._pause_ms_override,
                             segment_roles=segment_roles,
                             speech_rate=speech_rate_override)

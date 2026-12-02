@@ -15,7 +15,7 @@ examples_en:
 - "Cut these clips into shopping ad videos"
 - "Make 3 ad variants with different copy"
 - "Check my ad script for banned words"
-version: 1.4.12
+version: 1.4.13
 author: "ayan"
 ---
 
@@ -61,15 +61,17 @@ python scripts/check_env.py
 问用户（就这两句，别展开）：
 
 > 配音用哪种？
-> A. 微软免费配音（推荐，不用注册不用 key，效果不错）
-> B. 火山引擎配音（音质更像真人，要注册账号，按量付费）
-> C. MiniMax 配音（情感表现好，要注册账号，按量付费）
+> A. 微软免费配音（推荐先用这个：不用注册、不用 key）
+> B. MiniMax 配音（要注册拿 key，按字数付费，音色更多）
+> C. 火山引擎配音（要注册拿 key，有免费试用额度；用的是旧版控制台，官方说以后会下线）
 >
 > 要配背景音乐吗？要的话把音乐文件给我；不要就不配乐。
 
-- 配音选 A（默认）：什么都不用配，config 已设好 `tts.backend: edge`。选 B/C：打开 [references/tts-setup.md](references/tts-setup.md)，带用户走对应教程（注册 → 拿 key → 写进 `engine/.env` → 改 `engine/config.yaml` 的 backend）→ 跑 `check_env.py` 确认显示「key 已配置」。
+- **问完补一句「还能解锁更多音色」（这是第 1 步唯一多说的一句）**：用户选了 A，补一句「A 够用；想要更多音色，可以接 MiniMax 的官方配音接口，按字数付费很便宜，我带你配，十来分钟」。只说这一次，用户不接就不再说；用户之后主动问「有没有别的音色 / 声音能不能更好听」，回这里带他配（拿不准推荐 B：接口是官方现行的；用户更想要免费额度再选 C）
+- 配音选 A（默认）：什么都不用配，config 已设好 `tts.backend: edge`
+- 配音选 B/C：**自动带教程，别只甩个链接**。打开 [references/tts-setup.md](references/tts-setup.md)，照开头「给 AI：怎么带用户做」的规矩一步一步来：一次只发一步、等用户说「好了」再发下一步；用户想看图，就用浏览器打开同目录的 `references/tts-setup.html` 让他对照图号。走完跑 `python scripts/check_env.py`，看到「已配置」；之后出的第 1 条片让用户听一下，有声音才算配完
 - 配乐：用户给了音乐文件 → 拷进 `engine/bgm_library/`，出片时用 `--bgm` 指定用哪首；用户说不要 → 出片时加 `--no-bgm`（音乐文件夹里留着以前的歌也不会配上）。音乐得是用户自己创作或已获授权的（红线 2），来源说不清就先问清再用。
-- 配音问过一次就不用再问；换产品时顺带问一句要不要换音乐。换音色参考 tts-setup.md 的音色表（`make_videos.py --voice`）。
+- 配音问过一次就不用再问；换产品时顺带问一句要不要换音乐。换音色：出片时加 `--voice 音色ID`，音色表在 tts-setup.md 第 7 节
 
 ### 第 2 步：导入素材 + 打标签
 
@@ -102,7 +104,7 @@ python scripts/apply_tags.py
 
 - 8~12 句、全文 120~150 字，撑 22~30 秒（引擎按句切镜头，一句一个镜头）
 - 口播短句一句 ≤15 字为目标，一句说清一件事；意思必须完整，绝不为了凑短把话拦腰截断
-- 第一句是钩子，最后一句是行动号召；按平台调风格：竖屏快节奏 / 种草闺蜜感 / 直爽接地气 / 温和叙事（引擎 config 里有五平台风格表，--platform 参数选）
+- 第一句是钩子，最后一句是行动号召；按平台调风格：`douyin` 抖音（口语、强钩子、节奏快）/ `xiaohongshu` 小红书（种草、闺蜜感）/ `kuaishou` 快手（接地气、直爽）/ `shipinhao` 视频号（细腻、讲故事）/ `ocean_engine` 通用信息流。用户没说投哪个平台就问一句；用户说都行，按抖音写、按抖音出
 - 写完跑 playbook 第五节的爆款潜质自检清单，命中不到 3 条先重写，不达标不给用户看
 - 再自查红线 3（广告法禁语 + 替换原则 + 价格带规格），然后给用户确认：「文案如下，改哪句直接说，没问题我就开始出片」
 
@@ -133,7 +135,7 @@ python scripts/make_videos.py --text-file 文案.txt --product-name 产品名 --
 
 ## 边界
 
-- 引擎源码在 `engine/`（本项目作者自有的 AdFlow 引擎，本地剪辑引擎）。Claude 不改引擎代码；调不动的问题看 engine-reference.md，再不行如实告诉用户卡在哪。
+- 引擎源码在 `engine/`（本项目作者自有的 AdFlow 引擎，本地剪辑引擎）。Claude 不改引擎代码；唯一例外是用户选了付费配音时，可以替他把 `engine/config.yaml` 里 `tts.backend` 这一行改成对应的名字（改之前说一声，别的行不动）。调不动的问题看 engine-reference.md，再不行如实告诉用户卡在哪。
 - 图形界面（`engine/main.py`）是可选的：用户想点点鼠标管素材也可以开，但 skill 流程全部走脚本，不依赖界面。
 - 数字人、CLIP 智能混剪这类重型功能默认关闭，用户主动问再讲（要另装环境）。
 
@@ -143,6 +145,7 @@ python scripts/make_videos.py --text-file 文案.txt --product-name 产品名 --
 - 只在 Windows 上完整测过；苹果 / Linux 能跑，但没做完整适配
 - 出片速度看电脑：一条 22~30 秒的成片实测 2 分多钟（含配音和渲染），条数多、素材多时更久
 - 付费配音的 key 只存在本机的 `engine/.env`，不随包分发；这个文件别发给别人
+- 火山、MiniMax 的真实接口没有账号实测过，只验到「拼接、停顿、请求格式」这一层；火山走的是官方说会逐步下线的旧版控制台，哪天不能用了就换 MiniMax 或微软免费配音
 
 ## 常见问题
 
@@ -152,7 +155,9 @@ python scripts/make_videos.py --text-file 文案.txt --product-name 产品名 --
 - **MiniMax 体检一直说缺 Group ID**：MiniMax 要同时配 `MINIMAX_API_KEY` 和 `MINIMAX_GROUP_ID` 两行，都在 `engine/.env` 里
 - **MiniMax 报鉴权失败**：确认 key 是在国内站 platform.minimaxi.com 注册的；国际站账号要在 `engine/.env` 里加一行 `MINIMAX_API_URL`，写法见 [references/tts-setup.md](references/tts-setup.md)
 - **ffmpeg 装到一半断了**：重跑 `python scripts/setup_env.py --all`，会接着下
-- **用户嫌句和句之间太快或太慢**：改 `engine/config.yaml` 里 `segment_tts.pause_normal`（毫秒），对微软配音和 CosyVoice 有效。句间实际安静多久 ≈ 这个数 + 55 毫秒；默认 245，也就是 0.3 秒。改完要加 `--force` 重出，不然沿用旧成片。火山配音不看这个数（按句子角色定停顿），MiniMax 配音不插停顿
+- **用户嫌句和句之间太快或太慢**：改 `engine/config.yaml` 里 `segment_tts.pause_normal`（毫秒），四种配音都按它来。句间实际安静多久 ≈ 这个数 + 55 毫秒；默认 245，也就是 0.3 秒。改完要加 `--force` 重出，不然沿用旧成片
+- **用户说「最后一句没声音」**：1.4.10～1.4.12 有这个毛病（拼接配音时的淡出把最后一句拉没了），升级后加 `--force` 重出就好
+- **付费配音报错**：报错最后一行写了下一步怎么办；对照不上就看 [references/tts-setup.md](references/tts-setup.md) 第 6 节
 
 ## 更新记录
 
