@@ -212,8 +212,11 @@ def main():
     # ── 断点续跑：同参数重跑时，账本里体检过的旧成片直接沿用，只补缺 ──
     ledger_path = os.path.join(config.output_dir, ".make_videos_ledger.json")
     import hashlib
-    # 指纹不含 --count：条数是「总共要几条」不是任务身份，加量重跑=只补增量
-    raw = "|".join(["v1", text, args.product_name, args.category,
+    # 指纹不含 --count：条数是「总共要几条」不是任务身份，加量重跑=只补增量。
+    # 开头的版号换一次，所有旧账本就对不上号：升级后同一条命令会自动重出，不会把有毛病的旧成片沿用回来。
+    # 2026-12-03 从 v1 换成 v2：1.4.13 及以前的成片，结尾的一两句可能没声音（拼接配音时的淡出造成的）。
+    # 配音缓存那边同理，版号在 tts_engine 的 SEGMENT_CACHE_VERSION，两处要一起换
+    raw = "|".join(["v2", text, args.product_name, args.category,
                     args.platform, args.aspect, str(args.duration),
                     args.prefix, args.voice, "%.2f" % args.rate,
                     os.path.abspath(args.bgm) if args.bgm else "",

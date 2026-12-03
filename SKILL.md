@@ -15,7 +15,7 @@ examples_en:
 - "Cut these clips into shopping ad videos"
 - "Make 3 ad variants with different copy"
 - "Check my ad script for banned words"
-version: 1.4.13
+version: 1.4.14
 author: "ayan"
 ---
 
@@ -156,7 +156,7 @@ python scripts/make_videos.py --text-file 文案.txt --product-name 产品名 --
 - **MiniMax 报鉴权失败**：确认 key 是在国内站 platform.minimaxi.com 注册的；国际站账号要在 `engine/.env` 里加一行 `MINIMAX_API_URL`，写法见 [references/tts-setup.md](references/tts-setup.md)
 - **ffmpeg 装到一半断了**：重跑 `python scripts/setup_env.py --all`，会接着下
 - **用户嫌句和句之间太快或太慢**：改 `engine/config.yaml` 里 `segment_tts.pause_normal`（毫秒），四种配音都按它来。句间实际安静多久 ≈ 这个数 + 55 毫秒；默认 245，也就是 0.3 秒。改完要加 `--force` 重出，不然沿用旧成片
-- **用户说「最后一句没声音」**：1.4.10～1.4.12 有这个毛病（拼接配音时的淡出把最后一句拉没了），升级后加 `--force` 重出就好
+- **用户说「最后一句没声音」或「最后几句没声音」**：1.4.10～1.4.12 有这个毛病（拼接配音时的淡出把结尾拉没了，文案越长切得越多，16 句能切掉最后两句）；更早的版本也会切掉最后一句的末尾一点。从 1.4.14 起，升级后用同一条命令重跑会自动重出、配音也会重新生成，旧成片不覆盖。要是出片时打出「断点续跑：…直接沿用」而用户说没修好，说明跑的还是 1.4.14 之前的代码，先确认版本
 - **付费配音报错**：报错最后一行写了下一步怎么办；对照不上就看 [references/tts-setup.md](references/tts-setup.md) 第 6 节
 
 ## 更新记录

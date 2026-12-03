@@ -23,6 +23,11 @@ logger = logging.getLogger("adflow.tts")
 TTS_SEGMENT_ATTEMPTS = 3
 TTS_RETRY_WAIT_SEC = 1.5
 
+# 分段配音缓存的版号（四个引擎共用，都写在各自的缓存编号最前面）。拼接方式一变就要换：
+# 不换的话，原地升级的用户会命中旧版存下的配音文件，画面重出了、声音还是旧的。
+# 2026-12-03 从 v1 换成 v2：v1 的配音是带着「淡出」拼的，结尾一两句没声音
+SEGMENT_CACHE_VERSION = "v2"
+
 EDGE_FAIL_HINT = ("Edge 免费配音要联网，国内网络偶发超时：换个网络稍后重跑同一条命令"
                   "（已出好的片会沿用，只补缺的）；或在 engine/config.yaml 把 tts.backend "
                   "换成 minimax / volcano，配法见 references/tts-setup.md")
@@ -474,7 +479,7 @@ class CosyVoiceEngine:
             pause_ms = _get_pause_normal_ms()
 
         # ── 分段结果缓存（内容寻址）：同 segments/voice/emotion/pause/speech_rate/roles 命中跳过合成 ──
-        cache_key = (f"{'|'.join(segments)}|{self.voice}|{emotion}|{pause_ms}|"
+        cache_key = (f"{SEGMENT_CACHE_VERSION}|{'|'.join(segments)}|{self.voice}|{emotion}|{pause_ms}|"
                      f"{speech_rate}|{'|'.join(segment_roles or [])}")
         cache_id = hashlib.md5(cache_key.encode("utf-8")).hexdigest()[:8]
         # 忽略调用方传入的 output_path，按内容寻址，避免按 script_id 隔离导致同文案重复合成
@@ -785,7 +790,7 @@ class EdgeTTSEngine:
 
         # ── 分段结果缓存（内容寻址）：同 segments/voice/emotion/pause/裁剪参数/语速/roles 命中跳过合成 ──
         # 裁剪的四个参数都要进编号：只记「裁不裁」的话，改了保留时长还会沿用旧配音，等于白改
-        cache_key = (f"{'|'.join(segments)}|{self.voice}|{emotion}|{pause_ms}|"
+        cache_key = (f"{SEGMENT_CACHE_VERSION}|{'|'.join(segments)}|{self.voice}|{emotion}|{pause_ms}|"
                      f"trim={trim_enabled}|{trim_db}|{trim_keep_head}|{trim_keep_tail}"
                      f"|{speech_rate}|{'|'.join(segment_roles or [])}")
         cache_id = hashlib.md5(cache_key.encode("utf-8")).hexdigest()[:8]
