@@ -272,8 +272,8 @@ class VolcanoTTSEngine:
         from adflow.utils.ffmpeg_finder import get_ffmpeg_cmd
         # 配音的重试、「失败要不要报错」、默认停顿的读法、静音生成，和 Edge / MiniMax 共用一套，写在 tts_engine 里
         from adflow.engine.tts_engine import (
-            get_speech_rate_for_role, _generate_silence_mp3, _get_pause_normal_ms,
-            _segment_failure, _silent_segments_allowed, _synthesize_with_retry)
+            SEGMENT_CACHE_VERSION, get_speech_rate_for_role, _generate_silence_mp3,
+            _get_pause_normal_ms, _segment_failure, _silent_segments_allowed, _synthesize_with_retry)
 
         if not segments:
             raise ValueError("segments 不能为空")
@@ -298,8 +298,8 @@ class VolcanoTTSEngine:
         # 裁剪参数要进编号：一是不然改了裁剪还会沿用旧配音，等于白改；
         # 二是 1.4.8～1.4.11 关着裁静音时存进去的缓存本身就是静音，换个编号让它们自然失效
         import hashlib
-        # pause= 这个写法也让 1.4.12 及以前按角色停顿存的旧缓存自然失效
-        cache_key = (f"{'|'.join(segments)}|{self.voice}|{emotion}|pause={pause_ms}|"
+        # 版号在前面（SEGMENT_CACHE_VERSION）：拼接方式一换，旧版存的配音就全部失效
+        cache_key = (f"{SEGMENT_CACHE_VERSION}|{'|'.join(segments)}|{self.voice}|{emotion}|pause={pause_ms}|"
                      f"trim={_trim_enabled}|{_trim_db}|{_trim_keep_head}|{_trim_keep_tail}"
                      f"|{speech_rate}|{'|'.join(segment_roles)}")
         cache_id = hashlib.md5(cache_key.encode("utf-8")).hexdigest()[:8]

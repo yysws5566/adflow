@@ -209,7 +209,7 @@ class MiniMaxTTSEngine:
         from adflow.utils.ffmpeg_finder import get_ffmpeg_cmd
         # 配音的重试、「失败要不要报错」、默认停顿的读法、静音生成，和 Edge / 火山共用一套，写在 tts_engine 里
         from adflow.engine.tts_engine import (
-            _generate_silence_mp3, _get_pause_normal_ms, _segment_failure,
+            SEGMENT_CACHE_VERSION, _generate_silence_mp3, _get_pause_normal_ms, _segment_failure,
             _silent_segments_allowed, _synthesize_with_retry)
         from adflow.engine.audio_trim import trim_edge_silence, _decoded_duration_ms
 
@@ -230,7 +230,7 @@ class MiniMaxTTSEngine:
 
         # ── 分段结果缓存（内容寻址）：同文案/音色/情绪/停顿/裁剪参数/语速命中就不再调接口 ──
         # 裁剪参数都要进编号：只记「裁不裁」的话，改了保留时长还会沿用旧配音，等于白改
-        cache_key = (f"{'|'.join(segments)}|{self.voice}|{emotion}|pause={pause_ms}|"
+        cache_key = (f"{SEGMENT_CACHE_VERSION}|{'|'.join(segments)}|{self.voice}|{emotion}|pause={pause_ms}|"
                      f"trim={trim_enabled}|{trim_db}|{trim_keep_head}|{trim_keep_tail}"
                      f"|{speech_rate}")
         cache_id = hashlib.md5(cache_key.encode("utf-8")).hexdigest()[:8]
